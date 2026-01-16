@@ -100,6 +100,16 @@
     <div class="panel" id="right">
       <div class="h"><div class="title">提示</div><div class="sub">这是 Demo：数据存于浏览器本机</div></div>
       <div class="mini">✅ 不再把全部产品写进 localStorage（避免容量导致“看不到数据”）。<br/>✅ 产品基表来自 <span class="mono">seed.js</span>，后台修改只保存“字段覆盖”。<br/>✅ 订单/库存变更可在酒馆端触发并同步到后台。<br/><br/>你接下来如果要对接真实后端：我已经把“字段定义”和“接口草案”整理在 PRD 里，开发可直接接入。</div>
+      <div style="margin-top:14px;border-top:1px solid rgba(140,170,205,.14);padding-top:12px">
+        <div class="h" style="margin-bottom:8px"><div class="title">公告栏</div><div class="sub">展示在酒馆端首页</div></div>
+        <div class="mini" style="margin-bottom:8px">经销商可在这里发布配送通知/新品提示/促销信息。酒馆端会自动读取。</div>
+        <textarea id="annText" placeholder="例如：今日18:00前下单当晚送达；新品上新：xxx…"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn primary" id="btnSaveAnn">保存公告</button>
+          <button class="btn" id="btnClearAnn">清空</button>
+        </div>
+      </div>
+
     </div>
   </div>
 </div>
@@ -143,7 +153,18 @@
     }catch(e){ /* ignore */ }
   })();
   const DID = qp.get('d') || 'd_001';
+
+  const ANN_KEY = CORE_BASE+':announcement:'+DID;
+  function loadAnn(){ try{ $('#annText').value = localStorage.getItem(ANN_KEY)||''; }catch(e){} }
+  function saveAnn(v){ try{ localStorage.setItem(ANN_KEY,(v||'').trim()); toast('已保存公告'); }catch(e){ toast('保存失败'); } }
+
   $('#did').textContent = DID;
+  // announcement editor
+  try{ loadAnn(); }catch(e){}
+  const btnSaveAnn = document.getElementById('btnSaveAnn');
+  const btnClearAnn = document.getElementById('btnClearAnn');
+  if(btnSaveAnn) btnSaveAnn.onclick = ()=> saveAnn(document.getElementById('annText').value);
+  if(btnClearAnn) btnClearAnn.onclick = ()=>{ document.getElementById('annText').value=''; saveAnn(''); };
 
   const CORE = {
     base: CORE_BASE,

@@ -68,6 +68,15 @@
   .stepper span{min-width:34px;text-align:center;font-weight:900}
   .link{color:var(--text);text-decoration:none}
 
+
+  .priceTag{position:absolute;right:14px;top:12px;text-align:right;font-weight:950;letter-spacing:.2px}
+  .priceTag .p{font-size:18px;line-height:1.0}
+  .priceTag .u{font-size:12px;color:var(--muted);font-weight:800}
+  .meta{position:relative}
+  .skuArea{margin-top:10px;color:rgba(234,242,255,.70);font-size:12px}
+  .footNote{margin-top:10px;color:rgba(234,242,255,.68);font-size:12px;text-align:right}
+  .descTxt{margin-top:8px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
   /* bottom nav */
   .nav{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:rgba(5,7,13,.72);backdrop-filter:blur(14px);
     border-top:1px solid rgba(140,170,205,.18)}
@@ -110,6 +119,22 @@
   @media(min-width:860px){.barGrid{grid-template-columns:1fr 1fr}}
 
   .muted{color:var(--muted)}
+
+  /* announcement */
+  .announce{margin-top:12px;border:1px solid rgba(255,209,102,.18);background:linear-gradient(180deg, rgba(255,209,102,.10), rgba(14,22,38,.35));
+    border-radius:18px;padding:10px 12px;box-shadow:0 18px 48px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.02) inset;display:flex;gap:10px;align-items:flex-start}
+  .announce .dot{width:10px;height:10px;border-radius:999px;background:rgba(255,209,102,.95);box-shadow:0 0 0 6px rgba(255,209,102,.12)}
+  .announce .t{font-weight:950;font-size:13px;letter-spacing:.2px}
+  .announce .c{color:rgba(234,242,255,.86);font-size:12px;line-height:1.45;margin-top:2px;white-space:pre-wrap}
+  .announce .x{margin-left:auto}
+  .announce .x .btn{padding:8px 10px;border-radius:12px}
+  .announce.hidden{display:none}
+
+  /* premium polish */
+  .controls{position:sticky;top:10px;z-index:5;background:linear-gradient(180deg, rgba(7,11,18,.92), rgba(7,11,18,.55));backdrop-filter: blur(10px);border-radius:18px}
+  .tabs{padding-bottom:2px}
+  .tab{white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -121,8 +146,17 @@
     </div>
     <div style="display:flex;gap:8px;align-items:center">
       <button class="btn ghost" id="btnSwitchBar">切换酒馆</button>
-      <a class="btn" href="admin.html" style="text-decoration:none">经销商后台</a>
+      
     </div>
+  </div>
+
+  <div class="announce hidden" id="announceWrap">
+    <div class="dot"></div>
+    <div style="min-width:0">
+      <div class="t">公告</div>
+      <div class="c" id="announceText"></div>
+    </div>
+    <div class="x"><button class="btn ghost" id="btnHideAnn">知道了</button></div>
   </div>
 
   <div class="page active" id="pageProducts">
@@ -170,19 +204,22 @@
       </div>
     </div>
 
-    <div class="panel" style="margin-top:14px;display:none" id="checkoutPanel">
-      <div style="font-weight:950">收货信息</div>
-      <div class="barGrid" style="margin-top:10px">
-        <div class="field"><label>门店名称</label><input id="ship_name" placeholder="例如：ZH 精酿酒馆" /></div>
-        <div class="field"><label>联系人</label><input id="ship_contact" placeholder="例如：张三" /></div>
-        <div class="field"><label>联系电话</label><input id="ship_phone" placeholder="例如：138****" /></div>
-        <div class="field"><label>收货地址</label><input id="ship_addr" placeholder="例如：长沙市…" /></div>
+    
+<div class="panel" style="margin-top:14px;display:none" id="checkoutPanel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div style="font-weight:950">确认订单</div>
+        <span class="pill" style="font-size:12px" id="checkoutHint">提交时填写收货信息</span>
+      </div>
+      <div id="checkoutSummary" style="margin-top:10px"></div>
+      <div class="sum" style="margin-top:10px">
+        <div class="muted">应付合计</div>
+        <div><b id="checkoutTotal">¥0</b></div>
       </div>
       <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn" id="btnCancelCheckout">返回购物车</button>
         <button class="btn primary" id="btnSubmit">提交订单</button>
       </div>
-      <div class="muted" style="margin-top:10px;font-size:12px">提交后：经销商后台可看到订单并更新状态（待确认→已确认→已发货→已完成）。</div>
+      <div class="muted" style="margin-top:10px;font-size:12px">提交后，经销商会收到订单并确认/发货。</div>
     </div>
   </div>
 
@@ -238,7 +275,7 @@
       <button class="btn" id="btnCloseBar">关闭</button>
     </div>
     <div class="modalBd">
-      <div class="muted" style="font-size:12px;line-height:1.4">经销商把链接发给酒馆老板。首次进入需要填写收货信息，后续自动记住。</div>
+      <div class="muted" style="font-size:12px;line-height:1.4">经销商把链接发给酒馆老板。下单时填写收货信息，后续会自动记住。</div>
       <div class="barGrid" style="margin-top:12px">
         <div class="field"><label>门店名称</label><input id="bar_name" placeholder="例如：XX精酿酒馆" /></div>
         <div class="field"><label>联系人</label><input id="bar_contact" placeholder="例如：老板/店长" /></div>
@@ -326,8 +363,24 @@
     ordersAll: (d)=>`${BASE}:orders_all:${d}`,
     ordersSeen: (d,b)=>`${BASE}:orders_seen:${d}:${b}`,
     ordersSeenMap: (d,b)=>`${BASE}:orders_seen_map:${d}:${b}`,
-    notifs: (d,b)=>`${BASE}:notifs:${d}:${b}`,
+    notifs: (d,b)=>`${BASE}:notifs:${d}:${b}` ,
+    announcement: (d)=>`${BASE}:announcement:${d}`
   };
+
+
+
+  // ---------- announcement ----------
+  function refreshAnnouncement(){
+    const wrap = $('#announceWrap');
+    const text = (localStorage.getItem(K.announcement(DID)) || '').trim();
+    if(!text){ wrap.classList.add('hidden'); return; }
+    const hash = String(text.length) + ':' + text.slice(0,18);
+    const hideKey = `${BASE}:announce_hide:${DID}:${hash}`;
+    if(localStorage.getItem(hideKey)==='1'){ wrap.classList.add('hidden'); return; }
+    $('#announceText').textContent = text;
+    wrap.classList.remove('hidden');
+    $('#btnHideAnn').onclick = ()=>{ localStorage.setItem(hideKey,'1'); wrap.classList.add('hidden'); };
+  }
 
   // ---------- data layer (seed + overrides) ----------
   const SEED = (window.SEED_PRODUCTS || []).map(p=>({
@@ -645,42 +698,53 @@
     const c = document.createElement('div');
     c.className='card';
 
-    const stock = stockLabel(p);
     const canBuy = (p.inventory_status||'IN_STOCK')!=='SOLD_OUT';
+    const price = kegPrice(p) || '-';
+    const spec = (p.spec_l||'-') + 'L';
+    const isKeg = (p.package_type==='KEG');
+    const coupler = (isKeg && p.coupler_type) ? `${escapeHtml(p.coupler_type)}型` : '';
 
     c.innerHTML = `
       <div class="cardIn">
         <div class="thumb">${p.image_url?`<img src="${p.image_url}" alt="img"/>`:`<div class="ph">暂无图片</div>`}</div>
         <div class="meta">
+          <div class="priceTag"><div class="p">${price}</div></div>
+
           <div class="name">${escapeHtml(p.name||'-')}</div>
           <div class="sub">
             <span class="kv">${escapeHtml(p.brand_name||'-')}</span>
             <span class="kv">${escapeHtml(p.origin||'-')}</span>
             <span class="kv">风格：${escapeHtml(p.style_detail || p.style || '-') }</span>
           </div>
+
           <div class="sub" style="margin-top:6px">
-            <span class="kv">${escapeHtml(p.package_type==='KEG'?'桶啤':'件装')}</span>
-            <span class="kv">${escapeHtml((p.spec_l||'-') + 'L')}${p.coupler_type?(' · '+escapeHtml(p.coupler_type+'型')):''}</span>
+            <span class="kv">${escapeHtml(isKeg?'桶啤':'件装')}</span>
+            <span class="kv">${escapeHtml(spec)}${coupler?(' · '+coupler):''}</span>
             <span class="kv">ABV ${fmtY(p.abv)}%</span>
-            <span class="kv">IBU ${fmtY(p.ibu)}</span>
           </div>
-          <div class="price">${kegPrice(p) || '-'} <small>（默认展示）</small></div>
+
           <div class="sell">卖点：${escapeHtml(p.selling_point || '—')}</div>
-          <div class="actions">
-            <div class="stock">库存： <span class="${stock.cls}">${stock.text}</span> · 生产 ${escapeHtml(p.production_date||'-')} · 保质期 ${escapeHtml(String(p.shelf_life_days||'-'))} 天</div>
-            <div style="display:flex;gap:8px;align-items:center">
+          <div class="descTxt">${escapeHtml(p.description||'暂无详情')}</div>
+
+          ${coupler?`<div class="skuArea">分配器型号：<b style="color:var(--text)">${coupler}</b></div>`:''}
+
+          <div class="actions" style="margin-top:12px">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button class="btn" data-act="detail">查看详情</button>
-              <button class="btn primary" data-act="add" ${canBuy?'':'disabled'}>加入购物车</button>
+              <button class="btn primary" data-act="add" ${canBuy?'':'disabled'}>${canBuy?'加入购物车':'售罄'}</button>
             </div>
           </div>
+
+          <div class="footNote">生产日期：${escapeHtml(p.production_date||'-')} ｜ 保质期：${escapeHtml(String(p.shelf_life_days||'-'))}天</div>
         </div>
       </div>
     `;
 
     c.querySelector('[data-act="detail"]').onclick = ()=> openDetail(p.id);
-    c.querySelector('[data-act="add"]').onclick = ()=> addOne(p.id);
+    c.querySelector('[data-act="add"]').onclick = ()=> { if(canBuy) addOne(p.id); };
     return c;
   }
+
 
   function escapeHtml(s){
     return String(s||'').replace(/[&<>"]/g, (c)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
@@ -699,7 +763,6 @@
         <span class="kv">${escapeHtml(p.origin||'-')}</span>
         <span class="kv">风格：${escapeHtml(p.style_detail||p.style||'-')}</span>
         <span class="kv">ABV ${fmtY(p.abv)}%</span>
-        <span class="kv">IBU ${fmtY(p.ibu)}</span>
         <span class="kv">规格 ${escapeHtml((p.spec_l||'-')+'L')}${p.coupler_type?(' · '+escapeHtml(p.coupler_type+'型')):''}</span>
       </div>
       <div><b style="color:var(--gold)">卖点：</b>${escapeHtml(p.selling_point||'—')}</div>
@@ -875,17 +938,34 @@
 
   function openCheckout(){
     const bar = ensureBar();
-    const nowIso = new Date().toISOString();
     if(!bar) return;
     const items = cartItems(bar.id);
     if(items.length===0){ toast('购物车为空'); return; }
+
+    // show panel
     $('#checkoutPanel').style.display='block';
 
-    // prefill from bar
-    $('#ship_name').value = bar.name || '';
-    $('#ship_contact').value = bar.contact || '';
-    $('#ship_phone').value = bar.phone || '';
-    $('#ship_addr').value = bar.address || '';
+    // render summary (read-only)
+    const box = $('#checkoutSummary');
+    box.innerHTML='';
+    items.forEach(({p,qty})=>{
+      const div = document.createElement('div');
+      div.className='cartItem';
+      div.innerHTML = `
+        <div class="thumb" style="width:56px;height:56px;border-radius:12px">${p.image_url?`<img src="${p.image_url}" alt="img"/>`:`<div class="ph">图</div>`}</div>
+        <div class="cmeta">
+          <div class="ctitle">${escapeHtml(p.name)}</div>
+          <div class="csub">${escapeHtml(p.brand_name||'-')} · ${escapeHtml(p.origin||'-')} · 规格 ${escapeHtml((p.spec_l||'-')+'L')}${p.coupler_type?(' · '+escapeHtml(p.coupler_type+'型')):''}</div>
+          <div class="csub">单价：${fmtMoney(p.price_keg_yuan)} /桶</div>
+        </div>
+        <div class="right">
+          <div class="badge" style="justify-content:flex-end">× ${qty}</div>
+          <div class="csub" style="margin-top:6px">小计：${fmtMoney((Number(p.price_keg_yuan)||0)*qty)}</div>
+        </div>
+      `;
+      box.appendChild(div);
+    });
+    $('#checkoutTotal').textContent = `¥${cartTotalY(items).toFixed(0)}`;
 
     // scroll
     setTimeout(()=>$('#checkoutPanel').scrollIntoView({behavior:'smooth',block:'start'}), 50);
@@ -895,19 +975,42 @@
     $('#checkoutPanel').style.display='none';
   }
 
+  let __shipConfirmCb = null;
+
+  function openShipModal(onConfirm){
+    const bar = ensureBar();
+    if(!bar){ toast('请先选择酒馆'); return; }
+    __shipConfirmCb = onConfirm;
+
+    // prefill
+    $('#ship_name').value = bar.name || '';
+    $('#ship_contact').value = bar.contact || '';
+    $('#ship_phone').value = bar.phone || '';
+    $('#ship_addr').value = bar.address || '';
+
+    $('#shipBackdrop').classList.add('show');
+    setTimeout(()=>$('#ship_name').focus(), 60);
+  }
+  function closeShipModal(){
+    $('#shipBackdrop').classList.remove('show');
+  }
+
   function submitOrder(){
+    const bar = ensureBar();
+    if(!bar) return;
+    const items = cartItems(bar.id);
+    if(items.length===0){ toast('购物车为空'); return; }
+
+    openShipModal((ship)=>finalizeOrder(ship));
+  }
+
+  function finalizeOrder(ship){
     const bar = ensureBar();
     const nowIso = new Date().toISOString();
     if(!bar) return;
     const items = cartItems(bar.id);
     if(items.length===0){ toast('购物车为空'); return; }
 
-    const ship = {
-      name: $('#ship_name').value.trim(),
-      address: $('#ship_addr').value.trim(),
-      contact: $('#ship_contact').value.trim(),
-      phone: $('#ship_phone').value.trim(),
-    };
     if(!ship.name || !ship.address || !ship.contact || !ship.phone){ toast('请完整填写收货信息'); return; }
 
     // persist bar latest info
@@ -943,7 +1046,6 @@
       remark: '',
     };
 
-    // save to all orders (admin &酒馆端共用)
     const oa = getOrdersAll();
     oa.unshift(order);
     setOrdersAll(oa);
@@ -960,15 +1062,14 @@
       setOverride(p.id, patch);
     });
 
-    // clear cart
-    setCart(bar.id, {});
-    updateCartBadge();
-  updateOrdersBadge();
-    renderCart();
+    clearCart(bar.id);
+    closeShipModal();
+    toast('下单成功，等待经销商确认');
     closeCheckout();
-
-    toast('订单已提交');
-    showPage('#pageOrders');
+    goto('#pageOrders');
+    renderOrders();
+    renderCart();
+    renderList(true);
   }
 
   // ---------- orders rendering ----------
@@ -1117,6 +1218,25 @@
   $('#btnCancelCheckout').onclick = closeCheckout;
   $('#btnSubmit').onclick = submitOrder;
 
+  // ship modal handlers
+  $('#btnCloseShip').onclick = closeShipModal;
+  $('#btnShipCancel').onclick = closeShipModal;
+  $('#shipBackdrop').addEventListener('click', (e)=>{ if(e.target===e.currentTarget) closeShipModal(); });
+  $('#btnShipConfirm').onclick = ()=>{
+    const ship = {
+      name: $('#ship_name').value.trim(),
+      address: $('#ship_addr').value.trim(),
+      contact: $('#ship_contact').value.trim(),
+      phone: $('#ship_phone').value.trim(),
+    };
+    if(!ship.name || !ship.address || !ship.contact || !ship.phone){ toast('请完整填写收货信息'); return; }
+    closeShipModal();
+    const cb = __shipConfirmCb;
+    __shipConfirmCb = null;
+    if(typeof cb==='function'){ cb(ship); }
+  };
+
+
   $('#btnRefreshOrders').onclick = ()=>{ const bar=ensureBar(); if(bar) syncNotifications(bar.id); renderOrders(); updateMsgBadge(); updateOrdersBadge(); };
 
 
@@ -1193,6 +1313,7 @@
   }
 
   fillBarForm();
+  refreshAnnouncement();
   render();
   // init message/order badges
   (function(){
@@ -1202,5 +1323,29 @@
 
 })();
 </script>
+
+<!-- ship info modal -->
+<div class="backdrop" id="shipBackdrop">
+  <div class="modal" style="max-width:560px">
+    <div class="modalHd">
+      <div class="t">填写收货信息</div>
+      <button class="btn" id="btnCloseShip">关闭</button>
+    </div>
+    <div class="modalBody">
+      <div class="barGrid">
+        <div class="field"><label>门店名称</label><input id="ship_name" placeholder="例如：ZH 精酿酒馆" /></div>
+        <div class="field"><label>联系人</label><input id="ship_contact" placeholder="例如：张三" /></div>
+        <div class="field"><label>联系电话</label><input id="ship_phone" placeholder="例如：138****" /></div>
+        <div class="field"><label>收货地址</label><input id="ship_addr" placeholder="例如：长沙市…" /></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnShipCancel">取消</button>
+        <button class="btn primary" id="btnShipConfirm">确认并提交</button>
+      </div>
+      <div class="muted" style="margin-top:10px;font-size:12px">信息仅用于配送与订单确认（本地 Demo 存在浏览器）。</div>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>
