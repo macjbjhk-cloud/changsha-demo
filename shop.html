@@ -1,0 +1,1206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>酒馆端｜智能订货</title>
+<script src="seed.js"></script>
+<style>
+  :root{
+    --bg:#070B12; --panel:rgba(14,22,38,.45);
+    --text:#EAF2FF; --muted:rgba(234,242,255,.72);
+    --stroke:rgba(140,170,205,.22);
+    --gold:#FFD166; --ok:#3EF2B3; --warn:#FF7A7A;
+    --shadow:0 18px 48px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 40% -10%, rgba(90,170,255,.12), transparent 55%),
+      radial-gradient(700px 480px at 110% 10%, rgba(255,209,102,.10), transparent 55%),
+      linear-gradient(180deg,#070B12,#05070D);
+    color:var(--text); min-height:100vh; padding:18px 14px 88px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .brand{font-size:18px;font-weight:900;letter-spacing:.3px}
+  .pill{border:1px solid var(--stroke);background:rgba(14,22,38,.35);color:var(--muted);
+    padding:8px 10px;border-radius:999px;font-size:12px;display:inline-flex;align-items:center;gap:8px}
+  .btn{cursor:pointer;border:1px solid var(--stroke);background:rgba(14,22,38,.45);
+    color:var(--text);padding:10px 12px;border-radius:12px;font-weight:800}
+  .btn.primary{border-color:rgba(255,209,102,.28);background:linear-gradient(180deg, rgba(255,209,102,.16), rgba(14,22,38,.5));}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+
+  .controls{border:1px solid var(--stroke);background:rgba(14,22,38,.38);border-radius:18px;padding:12px;box-shadow:var(--shadow),0 0 0 1px rgba(255,255,255,.03) inset;margin-bottom:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .field{flex:1;min-width:160px}
+  label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px 2px}
+  input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--stroke);
+    background:rgba(7,11,18,.55);color:var(--text);outline:none}
+
+  .tabs{display:flex;gap:8px;overflow:auto;padding-bottom:4px;margin-top:10px}
+  .tab{white-space:nowrap;border:1px solid var(--stroke);background:rgba(7,11,18,.35);color:var(--muted);
+    padding:8px 10px;border-radius:999px;font-size:12px;cursor:pointer;user-select:none}
+  .tab.active{border-color:rgba(255,209,102,.28);color:var(--text);background:rgba(255,209,102,.10)}
+
+  .list{display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:860px){.list{grid-template-columns:1fr 1fr}}
+  .card{border:1px solid var(--stroke);background:rgba(14,22,38,.34);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.32)}
+  .cardIn{display:flex;gap:12px;padding:12px}
+  .thumb{width:78px;height:78px;border-radius:14px;flex:0 0 auto;overflow:hidden;background:rgba(7,11,18,.55);border:1px solid rgba(255,255,255,.05)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:rgba(234,242,255,.45);font-size:12px}
+  .meta{flex:1;min-width:0}
+  .name{font-weight:950;font-size:15px;line-height:1.15}
+  .sub{margin-top:6px;color:var(--muted);font-size:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .kv{padding:4px 8px;border:1px solid rgba(140,170,205,.22);border-radius:999px;background:rgba(7,11,18,.35)}
+  .price{margin-top:8px;font-weight:950}
+  .price small{font-weight:700;color:var(--muted)}
+  .sell{margin-top:8px;color:var(--gold);font-size:12px;line-height:1.25}
+  .actions{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .stock{font-size:12px;color:var(--muted)}
+  .stock b{color:var(--text)}
+  .stock .sold{color:var(--warn);font-weight:900}
+  .stock .transit{color:rgba(255,209,102,.9);font-weight:900}
+  .stepper{display:inline-flex;align-items:center;border:1px solid var(--stroke);border-radius:14px;overflow:hidden}
+  .stepper button{background:transparent;border:0;color:var(--text);padding:8px 10px;cursor:pointer;font-weight:900}
+  .stepper span{min-width:34px;text-align:center;font-weight:900}
+  .link{color:var(--text);text-decoration:none}
+
+  /* bottom nav */
+  .nav{position:fixed;left:0;right:0;bottom:0;padding:10px 12px;background:rgba(5,7,13,.72);backdrop-filter:blur(14px);
+    border-top:1px solid rgba(140,170,205,.18)}
+  .navIn{max-width:980px;margin:0 auto;display:flex;gap:10px}
+  .navBtn{flex:1;text-align:center;padding:12px 10px;border-radius:14px;border:1px solid rgba(140,170,205,.22);
+    background:rgba(14,22,38,.35);color:var(--muted);font-weight:900;cursor:pointer}
+  .navBtn.active{color:var(--text);border-color:rgba(255,209,102,.28);background:rgba(255,209,102,.10)}
+  .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;border-radius:999px;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.28);color:var(--text);font-size:12px;margin-left:6px;padding:0 6px}
+
+  /* pages */
+  .page{display:none}
+  .page.active{display:block}
+  .panel{border:1px solid var(--stroke);background:rgba(14,22,38,.34);border-radius:18px;padding:12px;box-shadow:var(--shadow)}
+  .cartItem{display:flex;gap:12px;align-items:center;padding:10px 6px;border-bottom:1px dashed rgba(140,170,205,.18)}
+  .cartItem:last-child{border-bottom:0}
+  .cartItem .cmeta{flex:1;min-width:0}
+  .cartItem .ctitle{font-weight:950}
+  .cartItem .csub{color:var(--muted);font-size:12px;margin-top:4px}
+  .right{text-align:right}
+  .sum{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .sum b{font-size:18px}
+
+  /* modal */
+  .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;padding:18px 14px;z-index:50}
+  .backdrop.show{display:flex}
+  .modal{width:100%;max-width:980px;background:rgba(10,14,22,.92);border:1px solid rgba(255,255,255,.08);
+    border-radius:22px;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,.55)}
+  .modalHd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .modalHd .t{font-weight:950}
+  .modalBd{padding:14px}
+  .poster{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.06);background:rgba(7,11,18,.45)}
+  .poster img{width:100%;height:auto;display:block;max-height:520px;object-fit:contain}
+  .desc{margin-top:12px;color:var(--muted);line-height:1.45}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;background:rgba(10,14,22,.92);
+    border:1px solid rgba(255,255,255,.10);padding:10px 12px;border-radius:14px;display:none;z-index:60}
+  .toast.show{display:block}
+
+  /* bar form */
+  .barGrid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:860px){.barGrid{grid-template-columns:1fr 1fr}}
+
+  .muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="brand">酒馆端｜智能订货</div>
+      <div class="pill" id="barPill">未选择酒馆</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn ghost" id="btnSwitchBar">切换酒馆</button>
+      <a class="btn" href="admin.html" style="text-decoration:none">经销商后台</a>
+    </div>
+  </div>
+
+  <div class="page active" id="pageProducts">
+    <div class="controls">
+      <div class="row">
+        <div class="field">
+          <label>搜索（酒名/品牌/产地/风格）</label>
+          <input id="q" placeholder="例如：浑浊IPA / 虽吾 / 朝日" />
+        </div>
+        <div class="field">
+          <label>排序</label>
+          <select id="sort">
+            <option value="hot">推荐（默认）</option>
+            <option value="priceAsc">价格↑</option>
+            <option value="priceDesc">价格↓</option>
+            <option value="abvDesc">ABV↓</option>
+            <option value="inventory">库存优先</option>
+          </select>
+        </div>
+      </div>
+      <div class="tabs" id="tabs"></div>
+      <div class="muted" style="margin-top:10px;font-size:12px" id="countLine"></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div style="height:14px"></div>
+    <div style="display:flex;justify-content:center">
+      <button class="btn" id="btnMore">加载更多</button>
+    </div>
+  </div>
+
+  <div class="page" id="pageCart">
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div style="font-weight:950">购物车</div>
+        <button class="btn ghost" id="btnClearCart">清空</button>
+      </div>
+      <div id="cartList" style="margin-top:10px"></div>
+      <div class="sum">
+        <div class="muted">合计</div>
+        <div><b id="cartTotal">¥0</b></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnBackToProducts">继续选酒</button>
+        <button class="btn primary" id="btnCheckout" style="flex:1">去下单</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px;display:none" id="checkoutPanel">
+      <div style="font-weight:950">收货信息</div>
+      <div class="barGrid" style="margin-top:10px">
+        <div class="field"><label>门店名称</label><input id="ship_name" placeholder="例如：ZH 精酿酒馆" /></div>
+        <div class="field"><label>联系人</label><input id="ship_contact" placeholder="例如：张三" /></div>
+        <div class="field"><label>联系电话</label><input id="ship_phone" placeholder="例如：138****" /></div>
+        <div class="field"><label>收货地址</label><input id="ship_addr" placeholder="例如：长沙市…" /></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnCancelCheckout">返回购物车</button>
+        <button class="btn primary" id="btnSubmit">提交订单</button>
+      </div>
+      <div class="muted" style="margin-top:10px;font-size:12px">提交后：经销商后台可看到订单并更新状态（待确认→已确认→已发货→已完成）。</div>
+    </div>
+  </div>
+
+  <div class="page" id="pageOrders">
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div style="font-weight:950">我的订单</div>
+        <button class="btn" id="btnRefreshOrders">刷新</button>
+      </div>
+      <div id="ordersList" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+
+  <div class="page" id="pageMessages">
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div style="font-weight:950">消息中心</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="btnRefreshMsgs">刷新</button>
+          <button class="btn ghost" id="btnMarkAllRead">全部已读</button>
+        </div>
+      </div>
+      <div id="msgsList" style="margin-top:10px"></div>
+      <div class="muted" style="margin-top:10px;font-size:12px">这里展示经销商对订单状态的更新提醒（确认/发货/完成）。</div>
+    </div>
+  </div>
+
+<!-- product detail modal -->
+<div class="backdrop" id="detailBackdrop">
+  <div class="modal">
+    <div class="modalHd">
+      <div class="t" id="detailTitle">详情</div>
+      <button class="btn" id="btnCloseDetail">关闭</button>
+    </div>
+    <div class="modalBd">
+      <div class="poster"><img id="detailImg" alt="poster" /></div>
+      <div class="desc" id="detailDesc"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="detailAdd">加入购物车</button>
+        <button class="btn primary" id="detailGoCart">去购物车</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- bar info modal -->
+<div class="backdrop" id="barBackdrop">
+  <div class="modal">
+    <div class="modalHd">
+      <div class="t">酒馆信息</div>
+      <button class="btn" id="btnCloseBar">关闭</button>
+    </div>
+    <div class="modalBd">
+      <div class="muted" style="font-size:12px;line-height:1.4">经销商把链接发给酒馆老板。首次进入需要填写收货信息，后续自动记住。</div>
+      <div class="barGrid" style="margin-top:12px">
+        <div class="field"><label>门店名称</label><input id="bar_name" placeholder="例如：XX精酿酒馆" /></div>
+        <div class="field"><label>联系人</label><input id="bar_contact" placeholder="例如：老板/店长" /></div>
+        <div class="field"><label>联系电话</label><input id="bar_phone" placeholder="手机或座机" /></div>
+        <div class="field"><label>收货地址</label><input id="bar_addr" placeholder="用于配送" /></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="btnSaveBar">保存并开始选酒</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="nav">
+  <div class="navIn">
+    <div class="navBtn active" id="navProducts">商品</div>
+    <div class="navBtn" id="navCart">购物车 <span class="badge" id="cartBadge" style="display:none">0</span></div>
+    <div class="navBtn" id="navMessages">消息<span class="badge" id="msgBadge" style="display:none"></span></div>
+    <div class="navBtn" id="navOrders">我的订单<span class="badge" id="ordersBadge" style="display:none"></span></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- util ----------
+  const $ = (s)=>document.querySelector(s);
+  const $$ = (s)=>Array.from(document.querySelectorAll(s));
+  const fmtY = (n)=> (n===null||n===undefined||n===""||Number.isNaN(Number(n))) ? "-" : String(Number(n));
+  const fmtMoney = (n)=> (n===null||n===undefined||n===""||Number.isNaN(Number(n))) ? "-" : ("¥"+Number(n).toFixed(0));
+  const nowISO = ()=> new Date().toISOString();
+  const uid = (p)=> p + Math.random().toString(16).slice(2,8) + Date.now().toString(16).slice(-6);
+
+  function getParam(k){
+    const u = new URL(location.href);
+    return u.searchParams.get(k);
+  }
+
+  function safeGet(key, fallback){
+    try{ const raw = localStorage.getItem(key); return raw? JSON.parse(raw): fallback; }
+    catch(e){ return fallback; }
+  }
+  function safeSet(key, value){
+    try{ localStorage.setItem(key, JSON.stringify(value)); return true; }
+    catch(e){ console.warn("storage set failed", key, e); return false; }
+  }
+
+  function toast(msg){
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'), 1800);
+  }
+
+  // ---------- tenant & keys ----------
+  const DID = getParam('d') || 'd_001';
+
+  // Key base unify (shop/admin share same localStorage namespace)
+  const BASE = 'zhkeg';
+
+  // Migration: older demos used 'zhsys:' prefix
+  (function migrateKeys(){
+    try{
+      const keys=[];
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k && k.startsWith('zhsys:')) keys.push(k);
+      }
+      keys.forEach(k=>{
+        const nk = BASE + ':' + k.slice('zhsys:'.length);
+        if(!localStorage.getItem(nk)) localStorage.setItem(nk, localStorage.getItem(k));
+      });
+    }catch(e){ /* ignore */ }
+  })();
+
+  const K = {
+    overrides: (d)=>`${BASE}:overrides:${d}`,
+    addedProducts: (d)=>`${BASE}:added_products:${d}`,
+    bars: (d)=>`${BASE}:bars:${d}`,
+    currentBar: (d)=>`${BASE}:currentBar:${d}`,
+    cart: (d,b)=>`${BASE}:cart:${d}:${b}`,
+    ordersAll: (d)=>`${BASE}:orders_all:${d}`,
+    ordersSeen: (d,b)=>`${BASE}:orders_seen:${d}:${b}`,
+    ordersSeenMap: (d,b)=>`${BASE}:orders_seen_map:${d}:${b}`,
+    notifs: (d,b)=>`${BASE}:notifs:${d}:${b}`,
+  };
+
+  // ---------- data layer (seed + overrides) ----------
+  const SEED = (window.SEED_PRODUCTS || []).map(p=>({
+    ...p,
+    // normalize numeric strings
+    spec_l: p.spec_l===""?"":Number(p.spec_l),
+    abv: p.abv===""?"":Number(p.abv),
+    ibu: p.ibu===""?"":Number(p.ibu),
+    price_keg_yuan: p.price_keg_yuan===""?"":Number(p.price_keg_yuan),
+    price_case_yuan: p.price_case_yuan===""?"":(p.price_case_yuan===""?"":Number(p.price_case_yuan)),
+  }));
+
+  function getOverrides(){
+    return safeGet(K.overrides(DID), {}) || {};
+  }
+  function setOverride(id, patch){
+    const ov = getOverrides();
+    const cur = ov[id] || {};
+    ov[id] = {...cur, ...patch};
+    safeSet(K.overrides(DID), ov);
+  }
+  function getAddedProducts(){ return safeGet(K.addedProducts(DID), []) || []; }
+  function saveAddedProducts(list){ safeSet(K.addedProducts(DID), list); }
+
+  function mergedProducts(){
+    const ov = getOverrides();
+    const base = SEED.slice();
+    const added = getAddedProducts();
+    // avoid id collision
+    const baseIds = new Set(base.map(p=>p.id));
+    const merged = base.concat(added.filter(p=>p && p.id && !baseIds.has(p.id)));
+    return merged.map(p=> ov[p.id] ? ({...p, ...ov[p.id]}) : p);
+  }
+
+  // ---------- bar identity ----------
+  function bars(){ return safeGet(K.bars(DID), []) || []; }
+  function saveBars(list){ safeSet(K.bars(DID), list); }
+
+  function currentBarId(){
+    const qp = getParam('bar');
+    if(qp){ localStorage.setItem(K.currentBar(DID), qp); return qp; }
+    return localStorage.getItem(K.currentBar(DID)) || "";
+  }
+
+  function ensureBar(){
+    let bid = currentBarId();
+    if(!bid){ openBarModal(); return null; }
+    const all = bars();
+    const b = all.find(x=>x.id===bid);
+    if(!b){
+      // unknown bar id -> ask fill
+      openBarModal();
+      return null;
+    }
+    updateBarPill(b);
+    return b;
+  }
+
+  function updateBarPill(b){
+    const el = $("#barPill");
+    el.textContent = `${b.name} · ${b.contact || '联系人'}${b.phone?(' · '+b.phone):''}`;
+  }
+
+  // ---------- cart & orders ----------
+  function getCart(bid){ return safeGet(K.cart(DID,bid), {} ) || {}; }
+  function setCart(bid, cart){ safeSet(K.cart(DID,bid), cart); }
+
+  function cartCount(bid){
+    const c = getCart(bid);
+    let n=0; for(const k in c){ n += Number(c[k]||0); }
+    return n;
+  }
+
+  function getOrdersAll(){ return safeGet(K.ordersAll(DID), []) || []; }
+  function setOrdersAll(orders){ safeSet(K.ordersAll(DID), orders); }
+
+  function getOrdersForBar(bid){
+    const all = getOrdersAll();
+    return all.filter(o=>o && o.bar_id===bid);
+  }
+
+  function getOrdersSeenAt(bid){ return Number(safeGet(K.ordersSeen(DID,bid), 0) || 0); }
+  function setOrdersSeenAt(bid, ts){ safeSet(K.ordersSeen(DID,bid), Number(ts||0)); }
+
+  // ---------- notifications (message center) ----------
+  function getSeenMap(bid){
+    const v = safeGet(K.ordersSeenMap(DID,bid), {});
+    return (v && typeof v==='object') ? v : {};
+  }
+  function setSeenMap(bid, m){ safeSet(K.ordersSeenMap(DID,bid), m||{}); }
+  function getNotifs(bid){
+    const v = safeGet(K.notifs(DID,bid), []);
+    return Array.isArray(v)?v:[];
+  }
+  function setNotifs(bid, arr){ safeSet(K.notifs(DID,bid), (arr||[]).slice(-200)); }
+  function unreadCount(bid){ return getNotifs(bid).filter(n=>!n.read).length; }
+  function statusText(s){
+    const m={PENDING:'待确认',CONFIRMED:'已确认',SHIPPED:'已发货',COMPLETED:'已完成',CANCELLED:'已取消'};
+    return m[s]||s||'未知';
+  }
+  function syncNotifications(bid){
+    const orders = getOrdersForBar(bid);
+    const seen = getSeenMap(bid);
+    let notifs = getNotifs(bid);
+
+    const isFirstSync = (Object.keys(seen).length===0 && notifs.length===0);
+    let added = 0;
+
+    for(const o of orders){
+      if(!o || !o.id) continue;
+      const t = new Date(o.status_updated_at||o.updated_at||o.created_at||0).getTime();
+      if(!t) continue;
+
+      if(isFirstSync){
+        // initialize seen map, don't spam old orders as new messages
+        seen[o.id] = t;
+        continue;
+      }
+
+      const last = Number(seen[o.id]||0);
+      if(t>last){
+        const status = o.status || 'PENDING';
+        const shortId = String(o.id).slice(-6);
+        notifs.push({
+          id: 'm_' + Math.random().toString(16).slice(2,8) + Date.now().toString(16).slice(-6),
+          order_id: o.id,
+          status: status,
+          title: `订单${shortId}状态更新：${statusText(status)}`,
+          at: (o.status_updated_at||o.updated_at||o.created_at||new Date().toISOString()),
+          read: false
+        });
+        seen[o.id] = t;
+        added += 1;
+      }
+    }
+
+    if(isFirstSync){
+      setSeenMap(bid, seen);
+      return 0;
+    }
+
+    if(added>0){
+      // keep newest 200
+      notifs = notifs.slice(-200);
+      setSeenMap(bid, seen);
+      setNotifs(bid, notifs);
+    }
+    return added;
+  }
+  function markAllRead(bid){
+    const notifs = getNotifs(bid);
+    notifs.forEach(n=>n.read=true);
+    setNotifs(bid, notifs);
+  }
+
+  function renderMessages(){
+    const bar = ensureBar();
+    const list = $('#msgsList');
+    if(!bar){ list.innerHTML='<div class="muted">请先填写酒馆信息。</div>'; return; }
+    syncNotifications(bar.id);
+    const notifs = getNotifs(bar.id).slice().reverse();
+    if(notifs.length===0){ list.innerHTML='<div class="muted">暂无消息。</div>'; return; }
+    list.innerHTML='';
+    notifs.forEach(n=>{
+      const div=document.createElement('div');
+      div.className='orderCard';
+      div.style.cursor='pointer';
+      div.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div style="font-weight:950">${escapeHtml(n.title||'消息')}</div>
+          <div class="muted" style="font-size:11px">${escapeHtml((n.at||'').replace('T',' ').slice(0,16))}</div>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:6px">订单：${escapeHtml(String(n.order_id||'').slice(-6))} · 当前状态：${escapeHtml(statusText(n.status))}</div>
+        ${n.read?'' : '<div style="margin-top:6px"><span class="kv">未读</span></div>'}
+      `;
+      div.onclick = ()=>{ n.read=true; setNotifs(bar.id, getNotifs(bar.id)); openOrderDetail(n.order_id); updateMsgBadge(); updateOrdersBadge(); renderMessages(); };
+      list.appendChild(div);
+    });
+  }
+
+
+  // ---------- UI state ----------
+  let STATE = {
+    tab: '全部',
+    q: '',
+    sort: 'hot',
+    page: 1,
+    pageSize: 18,
+    detailId: null,
+  };
+
+  const STYLE_ORDER = ['全部','IPA','拉格','小麦','酸','西打','世涛','波特','农舍','皮尔森','鸡尾酒','风味','其他'];
+
+  function styleOf(p){
+    const s = (p.style||'').trim();
+    if(!s) return '其他';
+    // normalize common typos
+    if(s.includes('IPA')) return 'IPA';
+    if(s.includes('拉格')) return '拉格';
+    if(s.includes('小麦')) return '小麦';
+    if(s.includes('酸')) return '酸';
+    if(s.includes('西打')) return '西打';
+    if(s.includes('世涛')) return '世涛';
+    if(s.includes('波特')) return '波特';
+    if(s.includes('农舍')||s.includes('赛松')) return '农舍';
+    if(s.includes('皮尔森')) return '皮尔森';
+    if(s.includes('鸡尾酒')) return '鸡尾酒';
+    if(s.includes('风味')) return '风味';
+    return s;
+  }
+
+  function stockLabel(p){
+    const st = (p.inventory_status||'IN_STOCK');
+    if(st==='SOLD_OUT') return {text:'售罄', cls:'sold'};
+    if(st==='IN_TRANSIT') return {text:'在途', cls:'transit'};
+    const qty = p.inventory_qty;
+    if(qty===null||qty===undefined||qty==="") return {text:'库存', cls:''};
+    return {text:`库存 ${qty}`, cls:''};
+  }
+
+  function kegPrice(p){
+    const a = p.price_keg_yuan; const b = p.price_case_yuan;
+    let out=[];
+    if(a!=="" && a!==null && a!==undefined) out.push(`${fmtMoney(a)}/桶`);
+    if(b!=="" && b!==null && b!==undefined) out.push(`${fmtMoney(b)}/件`);
+    return out.join(' + ');
+  }
+
+  // ---------- rendering ----------
+  function buildTabs(all){
+    const counts = {};
+    all.forEach(p=>{ const s=styleOf(p); counts[s]=(counts[s]||0)+1; });
+    const ordered = STYLE_ORDER.filter(s=> s==='全部' || counts[s]);
+    // add any unknown styles at end
+    const unknown = Object.keys(counts).filter(s=>!STYLE_ORDER.includes(s)).sort();
+    const styles = [...ordered, ...unknown];
+
+    const tabsEl = $('#tabs');
+    tabsEl.innerHTML='';
+    styles.forEach(s=>{
+      const d = document.createElement('div');
+      d.className = 'tab' + (STATE.tab===s?' active':'');
+      const n = (s==='全部') ? all.length : (counts[s]||0);
+      d.textContent = `${s} (${n})`;
+      d.onclick = ()=>{ STATE.tab=s; STATE.page=1; render(); };
+      tabsEl.appendChild(d);
+    });
+  }
+
+  function applyFilters(all){
+    let arr = all;
+    if(STATE.tab && STATE.tab!=='全部'){
+      arr = arr.filter(p=> styleOf(p)===STATE.tab);
+    }
+    const q = (STATE.q||'').trim().toLowerCase();
+    if(q){
+      arr = arr.filter(p=> [p.name,p.brand_name,p.origin,p.style,p.style_detail,p.description,p.selling_point].some(x=>String(x||'').toLowerCase().includes(q)));
+    }
+
+    // sorting
+    const getPrice = (p)=>{
+      const v = (p.price_keg_yuan!=="" && p.price_keg_yuan!=null) ? Number(p.price_keg_yuan) : Infinity;
+      return v;
+    };
+    const scoreHot = (p)=>{
+      // simple heuristic: in stock first, then lower price, then higher selling point length
+      let s=0;
+      const st = (p.inventory_status||'IN_STOCK');
+      if(st==='IN_STOCK') s+=100; else if(st==='IN_TRANSIT') s+=40; else s+=0;
+      const qty = (p.inventory_qty===""||p.inventory_qty==null)?0:Number(p.inventory_qty);
+      s += Math.min(20, qty);
+      const price = getPrice(p);
+      s += (price===Infinity)?0: Math.max(0, 60 - price/20);
+      s += Math.min(10, String(p.selling_point||'').length/4);
+      return s;
+    };
+
+    const sort = STATE.sort;
+    arr = arr.slice();
+    if(sort==='priceAsc') arr.sort((a,b)=>getPrice(a)-getPrice(b));
+    else if(sort==='priceDesc') arr.sort((a,b)=>getPrice(b)-getPrice(a));
+    else if(sort==='abvDesc') arr.sort((a,b)=>(Number(b.abv)||0)-(Number(a.abv)||0));
+    else if(sort==='inventory'){
+      arr.sort((a,b)=>{
+        const oa = (a.inventory_status||'IN_STOCK');
+        const ob = (b.inventory_status||'IN_STOCK');
+        const w = (x)=> x==='IN_STOCK'?2:(x==='IN_TRANSIT'?1:0);
+        const d = w(ob)-w(oa);
+        if(d) return d;
+        return (Number(b.inventory_qty)||0)-(Number(a.inventory_qty)||0);
+      });
+    } else {
+      arr.sort((a,b)=>scoreHot(b)-scoreHot(a));
+    }
+
+    return arr;
+  }
+
+  function renderList(arr){
+    const listEl = $('#list');
+    const max = STATE.page * STATE.pageSize;
+    const shown = arr.slice(0, max);
+
+    $('#countLine').textContent = `共 ${arr.length} 款，已显示 ${shown.length} 款`;
+
+    const frag = document.createDocumentFragment();
+    shown.forEach(p=> frag.appendChild(card(p)) );
+    listEl.innerHTML='';
+    listEl.appendChild(frag);
+
+    $('#btnMore').style.display = (shown.length < arr.length) ? 'inline-flex' : 'none';
+  }
+
+  function card(p){
+    const c = document.createElement('div');
+    c.className='card';
+
+    const stock = stockLabel(p);
+    const canBuy = (p.inventory_status||'IN_STOCK')!=='SOLD_OUT';
+
+    c.innerHTML = `
+      <div class="cardIn">
+        <div class="thumb">${p.image_url?`<img src="${p.image_url}" alt="img"/>`:`<div class="ph">暂无图片</div>`}</div>
+        <div class="meta">
+          <div class="name">${escapeHtml(p.name||'-')}</div>
+          <div class="sub">
+            <span class="kv">${escapeHtml(p.brand_name||'-')}</span>
+            <span class="kv">${escapeHtml(p.origin||'-')}</span>
+            <span class="kv">风格：${escapeHtml(p.style_detail || p.style || '-') }</span>
+          </div>
+          <div class="sub" style="margin-top:6px">
+            <span class="kv">${escapeHtml(p.package_type==='KEG'?'桶啤':'件装')}</span>
+            <span class="kv">${escapeHtml((p.spec_l||'-') + 'L')}${p.coupler_type?(' · '+escapeHtml(p.coupler_type+'型')):''}</span>
+            <span class="kv">ABV ${fmtY(p.abv)}%</span>
+            <span class="kv">IBU ${fmtY(p.ibu)}</span>
+          </div>
+          <div class="price">${kegPrice(p) || '-'} <small>（默认展示）</small></div>
+          <div class="sell">卖点：${escapeHtml(p.selling_point || '—')}</div>
+          <div class="actions">
+            <div class="stock">库存： <span class="${stock.cls}">${stock.text}</span> · 生产 ${escapeHtml(p.production_date||'-')} · 保质期 ${escapeHtml(String(p.shelf_life_days||'-'))} 天</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn" data-act="detail">查看详情</button>
+              <button class="btn primary" data-act="add" ${canBuy?'':'disabled'}>加入购物车</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    c.querySelector('[data-act="detail"]').onclick = ()=> openDetail(p.id);
+    c.querySelector('[data-act="add"]').onclick = ()=> addOne(p.id);
+    return c;
+  }
+
+  function escapeHtml(s){
+    return String(s||'').replace(/[&<>"]/g, (c)=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+  }
+
+  // ---------- detail ----------
+  function openDetail(pid){
+    STATE.detailId = pid;
+    const p = getProduct(pid);
+    if(!p) return;
+    $('#detailTitle').textContent = `${p.name||'详情'}`;
+    $('#detailImg').src = p.image_url || 'product_poster.png';
+    $('#detailDesc').innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <span class="kv">${escapeHtml(p.brand_name||'-')}</span>
+        <span class="kv">${escapeHtml(p.origin||'-')}</span>
+        <span class="kv">风格：${escapeHtml(p.style_detail||p.style||'-')}</span>
+        <span class="kv">ABV ${fmtY(p.abv)}%</span>
+        <span class="kv">IBU ${fmtY(p.ibu)}</span>
+        <span class="kv">规格 ${escapeHtml((p.spec_l||'-')+'L')}${p.coupler_type?(' · '+escapeHtml(p.coupler_type+'型')):''}</span>
+      </div>
+      <div><b style="color:var(--gold)">卖点：</b>${escapeHtml(p.selling_point||'—')}</div>
+      <div style="margin-top:8px">${escapeHtml(p.description||'暂无详情')}</div>
+    `;
+    $('#detailBackdrop').classList.add('show');
+  }
+
+  function closeDetail(){ $('#detailBackdrop').classList.remove('show'); }
+
+  // ---------- products access ----------
+  let CACHE = null;
+  function getAllProducts(){
+    // merged every render to reflect overrides
+    CACHE = mergedProducts();
+    return CACHE;
+  }
+  function getProduct(pid){
+    const all = getAllProducts();
+    return all.find(x=>x.id===pid);
+  }
+
+  // ---------- cart actions ----------
+  function addOne(pid){
+    const bar = ensureBar();
+    const nowIso = new Date().toISOString();
+    if(!bar) return;
+    const p = getProduct(pid);
+    if(!p) return;
+    if((p.inventory_status||'IN_STOCK')==='SOLD_OUT'){ toast('已售罄'); return; }
+
+    const cart = getCart(bar.id);
+    const cur = Number(cart[pid]||0);
+
+    // inventory qty check (if numeric)
+    if(p.inventory_status==='IN_STOCK' && p.inventory_qty!=="" && p.inventory_qty!=null){
+      const q = Number(p.inventory_qty);
+      if(cur+1 > q){ toast('库存不足'); return; }
+    }
+
+    cart[pid] = cur + 1;
+    setCart(bar.id, cart);
+    updateCartBadge();
+  updateOrdersBadge();
+    toast('已加入购物车');
+  }
+
+  function decOne(pid){
+    const bar = ensureBar();
+    const nowIso = new Date().toISOString();
+    if(!bar) return;
+    const cart = getCart(bar.id);
+    const cur = Number(cart[pid]||0);
+    if(cur<=1){ delete cart[pid]; }
+    else cart[pid] = cur - 1;
+    setCart(bar.id, cart);
+    updateCartBadge();
+  updateOrdersBadge();
+    renderCart();
+  }
+
+  function incOne(pid){ addOne(pid); renderCart(); }
+
+  function cartItems(barId){
+    const cart = getCart(barId);
+    const all = getAllProducts();
+    const items=[];
+    for(const pid in cart){
+      const p = all.find(x=>x.id===pid);
+      if(!p) continue;
+      items.push({p, qty:Number(cart[pid]||0)});
+    }
+    return items;
+  }
+
+  function cartTotalY(items){
+    let sum=0;
+    items.forEach(({p,qty})=>{
+      const price = (p.price_keg_yuan!=="" && p.price_keg_yuan!=null) ? Number(p.price_keg_yuan) : 0;
+      sum += price * qty;
+    });
+    return sum;
+  }
+
+  // ---------- pages ----------
+  function showPage(id){
+    $$('.page').forEach(x=>x.classList.remove('active'));
+    $(id).classList.add('active');
+
+    // nav
+    const map = {
+      '#pageProducts':'#navProducts',
+      '#pageCart':'#navCart',
+      '#pageMessages':'#navMessages',
+      '#pageOrders':'#navOrders'
+    };
+    $$('.navBtn').forEach(x=>x.classList.remove('active'));
+    $(map[id]).classList.add('active');
+
+    if(id==='#pageCart') renderCart();
+    if(id==='#pageMessages'){
+      const bar = ensureBar();
+      if(bar){
+        renderMessages();
+        updateMsgBadge();
+        updateOrdersBadge();
+      }else{
+        $('#msgsList').innerHTML = '<div class="muted">请先填写酒馆信息。</div>';
+      }
+    }
+    if(id==='#pageOrders'){
+      const bar = ensureBar();
+      if(bar){
+        syncNotifications(bar.id);
+        renderOrders();
+        updateMsgBadge();
+        updateOrdersBadge();
+      }else{
+        renderOrders();
+      }
+    }
+    if(id==='#pageProducts') updateOrdersBadge();
+  }
+
+  // ---------- cart rendering & checkout ----------
+  function renderCart(){
+    const bar = ensureBar();
+    const nowIso = new Date().toISOString();
+    if(!bar){
+      $('#cartList').innerHTML = `<div class="muted">请先填写酒馆信息。</div>`;
+      $('#cartTotal').textContent='¥0';
+      return;
+    }
+    const items = cartItems(bar.id);
+    const list = $('#cartList');
+    list.innerHTML='';
+
+    if(items.length===0){
+      list.innerHTML = `<div class="muted">购物车为空。去“商品”页选酒吧。</div>`;
+      $('#cartTotal').textContent='¥0';
+      $('#btnCheckout').disabled=true;
+      $('#checkoutPanel').style.display='none';
+      return;
+    }
+
+    items.forEach(({p,qty})=>{
+      const div = document.createElement('div');
+      div.className='cartItem';
+      div.innerHTML = `
+        <div class="thumb" style="width:62px;height:62px;border-radius:12px">${p.image_url?`<img src="${p.image_url}" alt="img"/>`:`<div class="ph">图</div>`}</div>
+        <div class="cmeta">
+          <div class="ctitle">${escapeHtml(p.name)}</div>
+          <div class="csub">${escapeHtml(p.brand_name||'-')} · ${escapeHtml(p.origin||'-')} · 规格 ${escapeHtml((p.spec_l||'-')+'L')}${p.coupler_type?(' · '+escapeHtml(p.coupler_type+'型')):''}</div>
+          <div class="csub">单价：${fmtMoney(p.price_keg_yuan)} /桶</div>
+        </div>
+        <div class="right">
+          <div class="stepper">
+            <button data-act="dec">-</button>
+            <span>${qty}</span>
+            <button data-act="inc">+</button>
+          </div>
+          <div class="csub" style="margin-top:6px">小计：${fmtMoney((Number(p.price_keg_yuan)||0)*qty)}</div>
+        </div>
+      `;
+      div.querySelector('[data-act="dec"]').onclick = ()=>decOne(p.id);
+      div.querySelector('[data-act="inc"]').onclick = ()=>incOne(p.id);
+      list.appendChild(div);
+    });
+
+    $('#cartTotal').textContent = `¥${cartTotalY(items).toFixed(0)}`;
+    $('#btnCheckout').disabled=false;
+  }
+
+  function openCheckout(){
+    const bar = ensureBar();
+    const nowIso = new Date().toISOString();
+    if(!bar) return;
+    const items = cartItems(bar.id);
+    if(items.length===0){ toast('购物车为空'); return; }
+    $('#checkoutPanel').style.display='block';
+
+    // prefill from bar
+    $('#ship_name').value = bar.name || '';
+    $('#ship_contact').value = bar.contact || '';
+    $('#ship_phone').value = bar.phone || '';
+    $('#ship_addr').value = bar.address || '';
+
+    // scroll
+    setTimeout(()=>$('#checkoutPanel').scrollIntoView({behavior:'smooth',block:'start'}), 50);
+  }
+
+  function closeCheckout(){
+    $('#checkoutPanel').style.display='none';
+  }
+
+  function submitOrder(){
+    const bar = ensureBar();
+    const nowIso = new Date().toISOString();
+    if(!bar) return;
+    const items = cartItems(bar.id);
+    if(items.length===0){ toast('购物车为空'); return; }
+
+    const ship = {
+      name: $('#ship_name').value.trim(),
+      address: $('#ship_addr').value.trim(),
+      contact: $('#ship_contact').value.trim(),
+      phone: $('#ship_phone').value.trim(),
+    };
+    if(!ship.name || !ship.address || !ship.contact || !ship.phone){ toast('请完整填写收货信息'); return; }
+
+    // persist bar latest info
+    const all = bars();
+    const idx = all.findIndex(x=>x.id===bar.id);
+    if(idx>=0){ all[idx] = {...all[idx], ...{name:ship.name,address:ship.address,contact:ship.contact,phone:ship.phone}}; saveBars(all); updateBarPill(all[idx]); }
+
+    // create order
+    const order = {
+      id: uid('o_'),
+      distributor_id: DID,
+      bar_id: bar.id,
+      bar_name: ship.name,
+      contact: ship.contact,
+      phone: ship.phone,
+      address: ship.address,
+      status: '待确认',
+      status_updated_at: nowIso,
+      status_history: [{status:'待确认', at: nowIso, by:'酒馆'}],
+      created_at: nowISO(),
+      items: items.map(({p,qty})=>({
+        product_id: p.id,
+        name: p.name,
+        brand_name: p.brand_name,
+        origin: p.origin,
+        spec_l: p.spec_l,
+        coupler_type: p.coupler_type,
+        price_keg_yuan: p.price_keg_yuan,
+        qty,
+        line_total: (Number(p.price_keg_yuan)||0)*qty,
+      })),
+      total: cartTotalY(items),
+      remark: '',
+    };
+
+    // save to all orders (admin &酒馆端共用)
+    const oa = getOrdersAll();
+    oa.unshift(order);
+    setOrdersAll(oa);
+
+    // reduce inventory (override only)
+    items.forEach(({p,qty})=>{
+      const st = (p.inventory_status||'IN_STOCK');
+      if(st!=='IN_STOCK') return;
+      if(p.inventory_qty==="" || p.inventory_qty==null) return;
+      const q0 = Number(p.inventory_qty)||0;
+      const q1 = Math.max(0, q0 - qty);
+      const patch = {inventory_qty:q1};
+      if(q1<=0) patch.inventory_status='SOLD_OUT';
+      setOverride(p.id, patch);
+    });
+
+    // clear cart
+    setCart(bar.id, {});
+    updateCartBadge();
+  updateOrdersBadge();
+    renderCart();
+    closeCheckout();
+
+    toast('订单已提交');
+    showPage('#pageOrders');
+  }
+
+  // ---------- orders rendering ----------
+  function statusBadge(st){
+    const map = {
+      '待确认': 'rgba(255,209,102,.20)',
+      '已确认': 'rgba(62,242,179,.18)',
+      '已发货': 'rgba(90,170,255,.18)',
+      '已完成': 'rgba(180,190,220,.18)',
+      '已取消': 'rgba(255,122,122,.18)',
+    };
+    const bg = map[st] || 'rgba(180,190,220,.14)';
+    return `<span class="kv" style="background:${bg}">${escapeHtml(st)}</span>`;
+  }
+
+  function renderOrders(){
+    const bar = ensureBar();
+    if(!bar){
+      $('#ordersList').innerHTML = `<div class="muted">请先填写酒馆信息。</div>`;
+      return;
+    }
+    const orders = getOrdersForBar(bar.id);
+    const box = $('#ordersList');
+    box.innerHTML='';
+    if(!orders.length){
+      box.innerHTML = `<div class="muted">暂无订单。去“商品”页选酒吧。</div>`;
+      return;
+    }
+
+    orders.forEach(o=>{
+      const div = document.createElement('div');
+      div.className='panel';
+      div.style.marginBottom='10px';
+      const dt = new Date(o.created_at);
+      const time = isNaN(dt.getTime()) ? o.created_at : dt.toLocaleString();
+      const lines = o.items.slice(0,3).map(x=>`${escapeHtml(x.name)} × ${x.qty}`).join('；');
+      const more = o.items.length>3 ? `…等 ${o.items.length} 款` : '';
+      div.innerHTML = `
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+          <div>
+            <div style="font-weight:950">订单 ${escapeHtml(o.id)}</div>
+            <div class="muted" style="font-size:12px;margin-top:6px">${escapeHtml(time)} · ${escapeHtml(o.bar_name||'')}
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:6px">${lines}${more}</div>
+          </div>
+          <div style="text-align:right">
+            <div>${statusBadge(o.status)}${(new Date(o.status_updated_at||o.updated_at||o.created_at||0).getTime() > getOrdersSeenAt(bar.id))?'<span class="kv" style="margin-left:6px;color:var(--gold)">有更新</span>':''}</div>
+            <div style="margin-top:8px;font-weight:950">¥${Number(o.total||0).toFixed(0)}</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" data-act="reorder">再次下单</button>
+          <button class="btn" data-act="detail">查看明细</button>
+        </div>
+      `;
+      div.querySelector('[data-act="reorder"]').onclick = ()=>reorder(o);
+      div.querySelector('[data-act="detail"]').onclick = ()=>orderDetail(o);
+      box.appendChild(div);
+    });
+  }
+
+  function reorder(o){
+    const bar = ensureBar();
+    if(!bar) return;
+    const cart = getCart(bar.id);
+    o.items.forEach(it=>{ cart[it.product_id] = (Number(cart[it.product_id]||0) + Number(it.qty||0)); });
+    setCart(bar.id, cart);
+    updateCartBadge();
+  updateOrdersBadge();
+    toast('已加入购物车');
+    showPage('#pageCart');
+  }
+
+  function orderDetail(o){
+    const lines = o.items.map(it=>`<div class="muted" style="font-size:12px;margin-top:6px">${escapeHtml(it.name)} × ${it.qty} · ${fmtMoney(it.price_keg_yuan)} /桶</div>`).join('');
+    const hist = Array.isArray(o.status_history)?o.status_history:[];
+    const timeline = hist.length?`
+      <div style="margin-top:10px">
+        <div style="font-weight:950">状态记录</div>
+        ${hist.map(h=>{
+          const t = h.at? new Date(h.at) : null;
+          const ts = t && !isNaN(t.getTime()) ? t.toLocaleString() : (h.at||'');
+          return `<div class="muted" style="font-size:12px;margin-top:6px">${escapeHtml(ts)} · ${escapeHtml(h.status||'')} ${h.by?('· '+escapeHtml(h.by)):''}</div>`;
+        }).join('')}
+      </div>`:'';
+
+    $('#detailTitle').textContent = `订单明细 · ${o.id}`;
+    $('#detailImg').src = 'product_poster.png';
+    $('#detailDesc').innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${statusBadge(o.status)}
+        <span class="kv">合计 ¥${Number(o.total||0).toFixed(0)}</span>
+        <span class="kv">收货：${escapeHtml(o.contact||'')}${o.phone?(' · '+escapeHtml(o.phone)):''}</span>
+      </div>
+      <div class="muted" style="font-size:12px">地址：${escapeHtml(o.address||'')}</div>
+      ${timeline}
+      <div style="margin-top:10px;font-weight:950">商品</div>
+      ${lines}
+    `;
+    $('#detailBackdrop').classList.add('show');
+
+    $('#detailAdd').style.display='none';
+    $('#detailGoCart').textContent='去购物车';
+    $('#detailGoCart').onclick = ()=>{ closeDetail(); showPage('#pageCart'); };
+  }
+
+  // ---------- nav / events ----------
+  function updateCartBadge(){
+    const bar = ensureBar();
+    const nowIso = new Date().toISOString();
+    const el = $('#cartBadge');
+    if(!bar){ el.style.display='none'; return; }
+    const n = cartCount(bar.id);
+    if(n>0){ el.style.display='inline-flex'; el.textContent=String(n); }
+    else el.style.display='none';
+  }
+
+  function updateOrdersBadge(){
+    const bar = ensureBar();
+    const el = $('#ordersBadge');
+    if(!bar){ el.style.display='none'; return; }
+    const n = unreadCount(bar.id);
+    if(n>0){ el.style.display='inline-flex'; el.textContent=String(n); }
+    else el.style.display='none';
+  }
+
+  function updateMsgBadge(){
+    const bar = ensureBar();
+    const el = $('#msgBadge');
+    if(!bar){ el.style.display='none'; return; }
+    const n = unreadCount(bar.id);
+    if(n>0){ el.style.display='inline-flex'; el.textContent=String(n); }
+    else el.style.display='none';
+  }
+
+  
+
+  $('#navProducts').onclick = ()=>showPage('#pageProducts');
+  $('#navCart').onclick = ()=>showPage('#pageCart');
+  $('#navMessages').onclick = ()=>showPage('#pageMessages');
+  $('#navOrders').onclick = ()=>showPage('#pageOrders');
+
+  $('#btnBackToProducts').onclick = ()=>showPage('#pageProducts');
+  $('#btnClearCart').onclick = ()=>{ const bar=ensureBar(); if(!bar) return; setCart(bar.id, {}); updateCartBadge(); renderCart(); toast('已清空'); };
+
+  $('#btnCheckout').onclick = openCheckout;
+  $('#btnCancelCheckout').onclick = closeCheckout;
+  $('#btnSubmit').onclick = submitOrder;
+
+  $('#btnRefreshOrders').onclick = ()=>{ const bar=ensureBar(); if(bar) syncNotifications(bar.id); renderOrders(); updateMsgBadge(); updateOrdersBadge(); };
+
+
+  $('#btnRefreshMsgs').onclick = ()=>{ renderMessages(); updateMsgBadge(); updateOrdersBadge(); };
+  $('#btnMarkAllRead').onclick = ()=>{ const bar=ensureBar(); if(!bar) return; markAllRead(bar.id); toast('已全部标记为已读'); renderMessages(); updateMsgBadge(); updateOrdersBadge(); };
+
+  $('#btnMore').onclick = ()=>{ STATE.page += 1; render(); };
+
+  $('#q').addEventListener('input', (e)=>{ STATE.q=e.target.value; STATE.page=1; render(); });
+  $('#sort').addEventListener('change', (e)=>{ STATE.sort=e.target.value; STATE.page=1; render(); });
+
+  // detail modal
+  $('#btnCloseDetail').onclick = ()=>{ $('#detailAdd').style.display='inline-flex'; closeDetail(); };
+  $('#detailBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='detailBackdrop'){ $('#detailAdd').style.display='inline-flex'; closeDetail(); } });
+
+  $('#detailAdd').onclick = ()=>{ if(STATE.detailId) addOne(STATE.detailId); };
+  $('#detailGoCart').onclick = ()=>{ closeDetail(); showPage('#pageCart'); };
+
+  // bar modal
+  function openBarModal(){ $('#barBackdrop').classList.add('show'); }
+  function closeBarModal(){ $('#barBackdrop').classList.remove('show'); }
+
+  $('#btnSwitchBar').onclick = openBarModal;
+  $('#btnCloseBar').onclick = closeBarModal;
+  $('#barBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='barBackdrop') closeBarModal(); });
+
+  $('#btnSaveBar').onclick = ()=>{
+    const name = $('#bar_name').value.trim();
+    const contact = $('#bar_contact').value.trim();
+    const phone = $('#bar_phone').value.trim();
+    const address = $('#bar_addr').value.trim();
+    if(!name || !contact || !phone || !address){ toast('请完整填写'); return; }
+
+    let bid = currentBarId();
+    if(!bid) bid = uid('b_');
+
+    const all = bars();
+    const idx = all.findIndex(x=>x.id===bid);
+    const bar = {id:bid, name, contact, phone, address, created_at: nowISO()};
+    if(idx>=0) all[idx] = {...all[idx], ...bar};
+    else all.unshift(bar);
+    saveBars(all);
+    localStorage.setItem(K.currentBar(DID), bid);
+    updateBarPill(bar);
+    closeBarModal();
+    updateCartBadge();
+  updateOrdersBadge();
+    render();
+    toast('已保存');
+  };
+
+  // ---------- initial ----------
+  function render(){
+    const bar = ensureBar();
+    const nowIso = new Date().toISOString();
+    // render products regardless, but badge etc depends on bar
+    const all = getAllProducts();
+    buildTabs(all);
+    const arr = applyFilters(all);
+    renderList(arr);
+    if(bar) updateCartBadge();
+  }
+
+  // init bar modal fields if existing
+  function fillBarForm(){
+    const bid = currentBarId();
+    if(!bid) return;
+    const b = bars().find(x=>x.id===bid);
+    if(!b) return;
+    $('#bar_name').value = b.name||'';
+    $('#bar_contact').value = b.contact||'';
+    $('#bar_phone').value = b.phone||'';
+    $('#bar_addr').value = b.address||'';
+  }
+
+  fillBarForm();
+  render();
+  // init message/order badges
+  (function(){
+    const b = ensureBar();
+    if(b){ syncNotifications(b.id); updateMsgBadge(); updateOrdersBadge(); }
+  })();
+
+})();
+</script>
+</body>
+</html>

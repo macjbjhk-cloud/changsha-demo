@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>经销商后台｜智能订货</title>
+<script src="seed.js"></script>
+<style>
+  :root{
+    --bg:#070B12; --panel:rgba(14,22,38,.45);
+    --text:#EAF2FF; --muted:rgba(234,242,255,.72);
+    --stroke:rgba(140,170,205,.22);
+    --gold:#FFD166; --ok:#3EF2B3; --warn:#FF7A7A;
+    --shadow:0 18px 48px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 40% -10%, rgba(90,170,255,.12), transparent 55%),
+      radial-gradient(700px 480px at 110% 10%, rgba(255,209,102,.10), transparent 55%),
+      linear-gradient(180deg,#070B12,#05070D);
+    color:var(--text); min-height:100vh; padding:18px 14px 22px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .brand{display:flex;flex-direction:column;gap:2px}
+  .brand .t{font-size:18px;font-weight:900;letter-spacing:.2px}
+  .brand .s{font-size:12px;color:var(--muted)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .chip{border:1px solid var(--stroke);background:rgba(14,22,38,.45);padding:8px 10px;border-radius:999px;color:var(--muted);font-size:12px;display:inline-flex;align-items:center;gap:8px}
+  .btn{cursor:pointer;border:1px solid var(--stroke);background:rgba(14,22,38,.45);color:var(--text);padding:10px 12px;border-radius:12px;font-weight:800}
+  .btn.primary{border-color:rgba(255,209,102,.35);background:linear-gradient(180deg,rgba(255,209,102,.20),rgba(255,209,102,.08));}
+  .btn.danger{border-color:rgba(255,122,122,.35);background:linear-gradient(180deg,rgba(255,122,122,.16),rgba(255,122,122,.08));}
+  .btn:active{transform:translateY(1px)}
+  .panel{border:1px solid var(--stroke);background:rgba(14,22,38,.40);border-radius:18px;padding:12px;box-shadow:var(--shadow),0 0 0 1px rgba(255,255,255,.03) inset}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{cursor:pointer;border:1px solid var(--stroke);background:rgba(14,22,38,.40);color:var(--muted);padding:10px 12px;border-radius:14px;font-weight:900}
+  .tab.active{color:var(--text);border-color:rgba(255,209,102,.35);background:linear-gradient(180deg,rgba(255,209,102,.18),rgba(255,209,102,.06));}
+  .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;margin-top:12px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .h .title{font-size:14px;font-weight:1000;letter-spacing:.3px}
+  .h .sub{font-size:12px;color:var(--muted)}
+  .search{display:flex;gap:8px;flex-wrap:wrap}
+  input,select,textarea{outline:none;border:1px solid var(--stroke);background:rgba(8,12,20,.65);color:var(--text);padding:10px 12px;border-radius:12px}
+  textarea{min-height:92px;resize:vertical}
+  table{width:100%;border-collapse:separate;border-spacing:0}
+  th,td{padding:10px 10px;border-bottom:1px solid rgba(140,170,205,.14);text-align:left;font-size:12px;vertical-align:top}
+  th{color:rgba(234,242,255,.85);font-size:11px;letter-spacing:.2px}
+  tr:hover td{background:rgba(255,255,255,.03)}
+  .k{color:var(--muted)}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;font-size:11px;border:1px solid rgba(140,170,205,.22);background:rgba(255,255,255,.03)}
+  .badge.ok{border-color:rgba(62,242,179,.22);color:rgba(62,242,179,.95)}
+  .badge.warn{border-color:rgba(255,209,102,.22);color:rgba(255,209,102,.95)}
+  .badge.bad{border-color:rgba(255,122,122,.22);color:rgba(255,122,122,.95)}
+  .modal{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);z-index:50}
+  .modal.on{display:flex}
+  .sheet{width:min(980px,100%);max-height:88vh;overflow:auto;border:1px solid rgba(140,170,205,.22);
+    border-radius:18px 18px 0 0;background:linear-gradient(180deg,rgba(10,14,22,.98),rgba(8,10,16,.98));
+    box-shadow:0 28px 90px rgba(0,0,0,.55);padding:14px 14px 16px}
+  .sheet .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .sheet .bar .t{font-weight:1000}
+  .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:860px){.form{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11px;color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(10,14,22,.92);border:1px solid rgba(140,170,205,.25);padding:10px 12px;border-radius:12px;color:var(--text);box-shadow:0 18px 60px rgba(0,0,0,.45);display:none;z-index:60}
+  .toast.on{display:block}
+  .mini{font-size:11px;color:var(--muted)}
+  .linkbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <div class="t">经销商后台｜智能订货</div>
+      <div class="s">产品维护 · 酒馆管理 · 订单看板（本地 Demo）</div>
+    </div>
+    <div class="row">
+      <span class="chip">当前经销商ID：<span id="did" class="mono"></span></span>
+      <button class="btn" id="btnReset">重置本机数据</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-tab="products">产品</div>
+      <div class="tab" data-tab="orders">订单</div>
+      <div class="tab" data-tab="bars">酒馆</div>
+      <div class="tab" data-tab="import">导入/模板</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel" id="left">
+      <!-- dynamic -->
+    </div>
+    <div class="panel" id="right">
+      <div class="h"><div class="title">提示</div><div class="sub">这是 Demo：数据存于浏览器本机</div></div>
+      <div class="mini">✅ 不再把全部产品写进 localStorage（避免容量导致“看不到数据”）。<br/>✅ 产品基表来自 <span class="mono">seed.js</span>，后台修改只保存“字段覆盖”。<br/>✅ 订单/库存变更可在酒馆端触发并同步到后台。<br/><br/>你接下来如果要对接真实后端：我已经把“字段定义”和“接口草案”整理在 PRD 里，开发可直接接入。</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <div class="bar">
+      <div class="t" id="modalTitle">编辑产品</div>
+      <div class="row">
+        <button class="btn" id="btnCancel">取消</button>
+        <button class="btn primary" id="btnSave">保存</button>
+      </div>
+    </div>
+    <div class="form" id="form"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const $ = (s,el=document)=>el.querySelector(s);
+  const $$ = (s,el=document)=>Array.from(el.querySelectorAll(s));
+  const toast = (msg)=>{ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(window.__t); window.__t=setTimeout(()=>t.classList.remove('on'),1600); };
+
+  const qp = new URLSearchParams(location.search);
+
+  const CORE_BASE = 'zhkeg';
+  // Migration: older demos used 'zhsys:' prefix
+  (function migrateKeys(){
+    try{
+      const keys=[];
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k && k.startsWith('zhsys:')) keys.push(k);
+      }
+      keys.forEach(k=>{
+        const nk = CORE_BASE + ':' + k.slice('zhsys:'.length);
+        if(!localStorage.getItem(nk)) localStorage.setItem(nk, localStorage.getItem(k));
+      });
+    }catch(e){ /* ignore */ }
+  })();
+  const DID = qp.get('d') || 'd_001';
+  $('#did').textContent = DID;
+
+  const CORE = {
+    base: CORE_BASE,
+    kOverrides: (d)=> `${CORE.base}:overrides:${d}`,
+    kAddedProducts: (d)=> `${CORE.base}:added_products:${d}`,
+    kOrdersAll: (d)=> `${CORE.base}:orders_all:${d}`,
+    kBars: (d)=> `${CORE.base}:bars:${d}`,
+  };
+  const load = (k, def)=>{ try{ const raw=localStorage.getItem(k); return raw?JSON.parse(raw):def; }catch(e){ return def; } };
+  const save = (k, v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ console.warn('save failed', e); toast('存储失败：可能浏览器限制'); return false; } };
+
+
+  // ---------- Excel (.xlsx) import helper (no external libs) ----------
+  async function readAsArrayBuffer(file){
+    return await new Promise((resolve, reject)=>{
+      const r=new FileReader();
+      r.onerror=()=>reject(r.error);
+      r.onload=()=>resolve(r.result);
+      r.readAsArrayBuffer(file);
+    });
+  }
+
+  function u16(d,o){ return d[o] | (d[o+1]<<8); }
+  function u32(d,o){ return (d[o] | (d[o+1]<<8) | (d[o+2]<<16) | (d[o+3]<<24)) >>>0; }
+
+  function findEOCD(bytes){
+    // end of central dir signature 0x06054b50
+    for(let i=bytes.length-22;i>=0 && i>bytes.length-66000;i--){
+      if(bytes[i]===0x50 && bytes[i+1]===0x4b && bytes[i+2]===0x05 && bytes[i+3]===0x06) return i;
+    }
+    return -1;
+  }
+
+  function listZipEntries(bytes){
+    const eocd = findEOCD(bytes);
+    if(eocd<0) throw new Error('不是有效的 .xlsx（zip）文件');
+    const cdSize = u32(bytes, eocd+12);
+    const cdOff  = u32(bytes, eocd+16);
+    let p=cdOff;
+    const entries=[];
+    while(p < cdOff + cdSize){
+      if(!(bytes[p]===0x50 && bytes[p+1]===0x4b && bytes[p+2]===0x01 && bytes[p+3]===0x02)) break;
+      const method = u16(bytes,p+10);
+      const compSize = u32(bytes,p+20);
+      const uncompSize = u32(bytes,p+24);
+      const nameLen = u16(bytes,p+28);
+      const extraLen = u16(bytes,p+30);
+      const commentLen = u16(bytes,p+32);
+      const lhofs = u32(bytes,p+42);
+      const name = new TextDecoder().decode(bytes.slice(p+46, p+46+nameLen));
+      entries.push({name, method, compSize, uncompSize, lhofs});
+      p = p + 46 + nameLen + extraLen + commentLen;
+    }
+    return entries;
+  }
+
+  async function extractZipEntry(bytes, entry){
+    const p=entry.lhofs;
+    if(!(bytes[p]===0x50 && bytes[p+1]===0x4b && bytes[p+2]===0x03 && bytes[p+3]===0x04)) throw new Error('zip local header 错误');
+    const nameLen = u16(bytes,p+26);
+    const extraLen = u16(bytes,p+28);
+    const dataStart = p + 30 + nameLen + extraLen;
+    const comp = bytes.slice(dataStart, dataStart + entry.compSize);
+    if(entry.method===0){
+      return comp;
+    }
+    if(entry.method===8){
+      if(typeof DecompressionStream==='undefined') throw new Error('当前浏览器不支持解压，建议用 Chrome/Edge');
+      const ds = new DecompressionStream('deflate-raw');
+      const blob = new Blob([comp]).stream().pipeThrough(ds);
+      const ab = await new Response(blob).arrayBuffer();
+      return new Uint8Array(ab);
+    }
+    throw new Error('不支持的压缩算法：'+entry.method);
+  }
+
+  function xmlText(bytes){ return new TextDecoder('utf-8').decode(bytes); }
+
+  function parseSharedStrings(xml){
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const sis = Array.from(doc.getElementsByTagName('si'));
+    return sis.map(si=>{
+      const ts = Array.from(si.getElementsByTagName('t'));
+      return ts.map(x=>x.textContent||'').join('');
+    });
+  }
+
+  function parseSheet(xml, shared){
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const rows = Array.from(doc.getElementsByTagName('row'));
+    const out=[];
+    rows.forEach(r=>{
+      const cells = Array.from(r.getElementsByTagName('c'));
+      // find max column index among cells
+      const row=[];
+      cells.forEach(c=>{
+        const ref = c.getAttribute('r')||'';
+        const colLetters = ref.replace(/\d+/g,'');
+        let col=0; for(let i=0;i<colLetters.length;i++){ col = col*26 + (colLetters.charCodeAt(i)-64); }
+        col = Math.max(1,col);
+        const t = c.getAttribute('t');
+        const v = c.getElementsByTagName('v')[0];
+        const is = c.getElementsByTagName('is')[0];
+        let val='';
+        if(t==='s'){
+          const idx = v?Number(v.textContent||0):0;
+          val = shared[idx]||'';
+        }else if(t==='inlineStr' && is){
+          const ts = Array.from(is.getElementsByTagName('t'));
+          val = ts.map(x=>x.textContent||'').join('');
+        }else{
+          val = v? (v.textContent||'') : '';
+        }
+        row[col-1]=val;
+      });
+      // trim trailing empty
+      while(row.length && (row[row.length-1]===undefined || row[row.length-1]==='')) row.pop();
+      out.push(row.map(x=>x===undefined?'':x));
+    });
+    return out;
+  }
+
+  async function parseXlsxFile(file){
+    const ab = await readAsArrayBuffer(file);
+    const bytes = new Uint8Array(ab);
+    const entries = listZipEntries(bytes);
+    const want = (name)=> entries.find(e=>e.name===name);
+    const sheetE = want('xl/worksheets/sheet1.xml');
+    if(!sheetE) throw new Error('未找到 sheet1.xml（请确保第一张表是 products）');
+    const sharedE = want('xl/sharedStrings.xml');
+    let shared=[];
+    if(sharedE){
+      const ss = await extractZipEntry(bytes, sharedE);
+      shared = parseSharedStrings(xmlText(ss));
+    }
+    const sheetBytes = await extractZipEntry(bytes, sheetE);
+    const rows = parseSheet(xmlText(sheetBytes), shared);
+    if(!rows.length) return {headers:[], rows:[]};
+    const headers = rows[0].map(h=>(h||'').toString().trim());
+    const data = rows.slice(1).filter(r=> r.some(x=>String(x||'').trim()!==''));
+    const objs = data.map(r=>{
+      const o={};
+      headers.forEach((h,i)=>{ if(h) o[h] = (r[i]!==undefined ? String(r[i]).trim() : ''); });
+      return o;
+    });
+    return {headers, rows: objs};
+  }
+
+  function seed(){
+    window.SEED_PRODUCTS = window.SEED_PRODUCTS || [];
+    // bars may be created by shop side; keep if exists
+    if(!localStorage.getItem(CORE.kBars(DID))) save(CORE.kBars(DID), []);
+    if(!localStorage.getItem(CORE.kOverrides(DID))) save(CORE.kOverrides(DID), {});
+    if(!localStorage.getItem(CORE.kAddedProducts(DID))) save(CORE.kAddedProducts(DID), []);
+    if(!localStorage.getItem(CORE.kOrdersAll(DID))) save(CORE.kOrdersAll(DID), []);
+  }
+  seed();
+
+  function getOverrides(){ return load(CORE.kOverrides(DID), {})||{}; }
+  function setOverride(id, patch){
+    const map=getOverrides();
+    map[id] = Object.assign({}, map[id]||{}, patch);
+    save(CORE.kOverrides(DID), map);
+  }
+  function mergedProducts(){
+    const map=getOverrides();
+    const base = (window.SEED_PRODUCTS||[]);
+    const added = load(CORE.kAddedProducts(DID), [])||[];
+    const baseIds = new Set(base.map(p=>p.id));
+    const combined = base.concat(added.filter(p=>p && p.id && !baseIds.has(p.id)));
+    return combined.map(p=>Object.assign({}, p, map[p.id]||{}));
+  }
+
+  function invBadge(p){
+    if(p.inventory_status==='SOLD_OUT') return `<span class="badge bad">售罄</span>`;
+    if(p.inventory_status==='IN_TRANSIT') return `<span class="badge warn">在途</span>`;
+    const q = (p.inventory_qty===0 || p.inventory_qty) ? p.inventory_qty : '';
+    return `<span class="badge ok">库存${q!==''?(' '+q):''}</span>`;
+  }
+
+  // Views
+  const left=$('#left');
+  const tabs=$('#tabs');
+  let tab='products';
+  $$('#tabs .tab').forEach(t=>t.addEventListener('click', ()=>{ $$('#tabs .tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); tab=t.dataset.tab; render(); }));
+
+  // Products view state
+  const state = { q:'', style:'ALL', brand:'ALL', page:1, pageSize:20 };
+
+  function renderProducts(){
+    const ps = mergedProducts();
+    const styles = Array.from(new Set(ps.map(x=>x.style).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'zh'));
+    const brands = Array.from(new Set(ps.map(x=>x.brand_name).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'zh'));
+    let list = ps;
+    const q = state.q.trim();
+    if(q){
+      const qq=q.toLowerCase();
+      list = list.filter(p => (p.name||'').toLowerCase().includes(qq) || (p.brand_name||'').toLowerCase().includes(qq) || (p.origin||'').toLowerCase().includes(qq) || (p.style||'').toLowerCase().includes(qq));
+    }
+    if(state.style!=='ALL') list = list.filter(p=>p.style===state.style);
+    if(state.brand!=='ALL') list = list.filter(p=>p.brand_name===state.brand);
+
+    const total=list.length;
+    const start=0;
+    const end=state.page*state.pageSize;
+    const slice=list.slice(start,end);
+
+    left.innerHTML = `
+      <div class="h">
+        <div>
+          <div class="title">产品库</div>
+          <div class="sub">共 ${ps.length} 款｜当前筛选 ${total} 款</div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnExport">导出覆盖字段 JSON</button>
+        </div>
+      </div>
+      <div class="search">
+        <input id="q" placeholder="搜索：酒名 / 品牌 / 产地 / 风格" style="min-width:260px" value="${escapeHtml(state.q)}" />
+        <select id="style"><option value="ALL">全部风格</option>${styles.map(s=>`<option ${s===state.style?'selected':''} value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join('')}</select>
+        <select id="brand"><option value="ALL">全部品牌</option>${brands.map(s=>`<option ${s===state.brand?'selected':''} value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join('')}</select>
+        <button class="btn" id="btnClear">清空筛选</button>
+      </div>
+      <div style="overflow:auto;margin-top:10px">
+        <table>
+          <thead><tr>
+            <th>名称</th><th>品牌</th><th>产地</th><th>风格</th><th>规格/接头</th><th>价格</th><th>ABV/IBU</th><th>库存</th>
+          </tr></thead>
+          <tbody>
+            ${slice.map(p=>{
+              const price = `${fmtMoney(p.price_keg_yuan)}元/桶${p.price_case_yuan?(' · '+fmtMoney(p.price_case_yuan)+'元/件'):''}`;
+              const spec = `${fmtNum(p.spec_l)}L / ${p.coupler_type||'-'}型`;
+              return `<tr data-id="${p.id}" class="rowp" style="cursor:pointer">
+                <td><b>${escapeHtml(p.name||'')}</b><div class="k">${escapeHtml(p.selling_point||'')}</div></td>
+                <td>${escapeHtml(p.brand_name||'')}</td>
+                <td>${escapeHtml(p.origin||'')}</td>
+                <td>${escapeHtml(p.style||'')}${p.style_detail?(' · '+escapeHtml(p.style_detail)):'...'}</td>
+                <td>${escapeHtml(spec)}</td>
+                <td>${escapeHtml(price)}</td>
+                <td>ABV ${fmtNum(p.abv)}%<br/><span class="k">IBU ${fmtNum(p.ibu)}</span></td>
+                <td>${invBadge(p)}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <div class="sub">已显示 ${slice.length}/${total}</div>
+        <div class="row">
+          <button class="btn" id="btnMore" ${slice.length>=total?'disabled':''}>加载更多</button>
+        </div>
+      </div>
+    `;
+
+    $('#q').addEventListener('input', (e)=>{ state.q=e.target.value; state.page=1; renderProducts(); });
+    $('#style').addEventListener('change', (e)=>{ state.style=e.target.value; state.page=1; renderProducts(); });
+    $('#brand').addEventListener('change', (e)=>{ state.brand=e.target.value; state.page=1; renderProducts(); });
+    $('#btnClear').addEventListener('click', ()=>{ state.q=''; state.style='ALL'; state.brand='ALL'; state.page=1; renderProducts(); });
+    $('#btnMore').addEventListener('click', ()=>{ state.page+=1; renderProducts(); });
+    $('#btnExport').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(getOverrides(),null,2)], {type:'application/json'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`overrides_${DID}.json`; a.click();
+    });
+
+    $$('.rowp').forEach(tr=>tr.addEventListener('click', ()=>openEdit(tr.dataset.id)));
+  }
+
+  function renderOrders(){
+    const all = load(CORE.kOrdersAll(DID), [])||[];
+    const statusSet = Array.from(new Set(all.map(o=>o.status).filter(Boolean)));
+    const q = state.q.trim().toLowerCase();
+    let list = all.slice().reverse();
+    if(q) list = list.filter(o => (o.bar_name||o.store_name||'').toLowerCase().includes(q) || (o.contact||'').toLowerCase().includes(q) || (o.phone||'').toLowerCase().includes(q) || (o.order_no||o.id||'').toLowerCase().includes(q));
+
+    left.innerHTML = `
+      <div class="h">
+        <div>
+          <div class="title">订单看板</div>
+          <div class="sub">共 ${all.length} 单（来自所有酒馆）</div>
+        </div>
+      </div>
+      <div class="search">
+        <input id="q" placeholder="搜索：门店/联系人/电话/订单号" style="min-width:260px" value="${escapeHtml(state.q)}" />
+        <button class="btn" id="btnClear">清空搜索</button>
+      </div>
+      <div style="overflow:auto;margin-top:10px">
+        <table>
+          <thead><tr>
+            <th>订单</th><th>酒馆</th><th>金额</th><th>状态</th><th>操作</th>
+          </tr></thead>
+          <tbody>
+            ${list.map(o=>{
+              const money = fmtMoney(o.total||0);
+              const st = o.status||'待确认';
+              const badge = st==='已完成'?'<span class="badge ok">已完成</span>': st==='已发货'?'<span class="badge warn">已发货</span>': st==='已确认'?'<span class="badge warn">已确认</span>':'<span class="badge bad">待确认</span>';
+              return `<tr data-oid="${o.id}">
+                <td><b>${escapeHtml(o.id)}</b><div class="k">${escapeHtml(o.created_at||'')}</div></td>
+                <td>${escapeHtml(o.bar_name||o.store_name||'')}<div class="k">${escapeHtml(o.address||'')}</div></td>
+                <td>${money} 元</td>
+                <td>${badge}</td>
+                <td>
+                  <div class="row">
+                    <button class="btn" data-act="confirm">确认</button>
+                    <button class="btn" data-act="ship">发货</button>
+                    <button class="btn" data-act="done">完成</button>
+                  </div>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    $('#q').addEventListener('input', (e)=>{ state.q=e.target.value; renderOrders(); });
+    $('#btnClear').addEventListener('click', ()=>{ state.q=''; renderOrders(); });
+
+    $$('button[data-act]').forEach(btn=>btn.addEventListener('click', (e)=>{
+      const tr = e.target.closest('tr');
+      const oid = tr.dataset.oid;
+      const act = e.target.dataset.act;
+      updateOrderStatus(oid, act);
+    }));
+  }
+
+  function updateOrderStatus(orderId, act){
+    const all = load(CORE.kOrdersAll(DID), [])||[];
+    const idx = all.findIndex(o=>o.id===orderId);
+    if(idx<0) return;
+    const stMap = {confirm:'已确认', ship:'已发货', done:'已完成'};
+    const next = stMap[act]||all[idx].status;
+    const nowIso = new Date().toISOString();
+    all[idx].status = next;
+    all[idx].status_updated_at = nowIso;
+    all[idx].updated_at = nowIso;
+    const hist = Array.isArray(all[idx].status_history)?all[idx].status_history:[];
+    hist.push({status: next, at: nowIso, by: '经销商'});
+    all[idx].status_history = hist;
+    save(CORE.kOrdersAll(DID), all);
+    toast('已更新订单状态');
+    renderOrders();
+  }
+
+  function renderBars(){
+    const bars = load(CORE.kBars(DID), [])||[];
+    left.innerHTML = `
+      <div class="h">
+        <div>
+          <div class="title">酒馆账号</div>
+          <div class="sub">酒馆端下单时会自动创建/更新酒馆信息</div>
+        </div>
+      </div>
+      <div style="overflow:auto;margin-top:8px">
+        <table>
+          <thead><tr><th>门店</th><th>联系人</th><th>电话</th><th>地址</th><th>快捷链接</th></tr></thead>
+          <tbody>
+            ${bars.map(b=>{
+              const link = `shop.html?d=${encodeURIComponent(DID)}&bar=${encodeURIComponent(b.id)}`;
+              return `<tr>
+                <td><b>${escapeHtml(b.name||'')}</b><div class="k mono">${escapeHtml(b.id)}</div></td>
+                <td>${escapeHtml(b.contact||'')}</td>
+                <td>${escapeHtml(b.phone||'')}</td>
+                <td>${escapeHtml(b.address||'')}</td>
+                <td>
+                  <div class="linkbox">
+                    <input class="mono" value="${escapeAttr(link)}" readonly style="min-width:260px" />
+                    <button class="btn" data-copy="${escapeAttr(link)}">复制</button>
+                  </div>
+                </td>
+              </tr>`;
+            }).join('') || `<tr><td colspan="5" class="k">暂无酒馆。请先在酒馆端提交一笔订单（或在酒馆端填写收货信息）。</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    `;
+    $$('button[data-copy]').forEach(btn=>btn.addEventListener('click', async ()=>{
+      const txt = btn.dataset.copy;
+      try{ await navigator.clipboard.writeText(txt); toast('已复制'); }
+      catch(e){ toast('复制失败，请手动复制'); }
+    }));
+  }
+
+  function renderImport(){
+    left.innerHTML = `
+      <div class="h">
+        <div>
+          <div class="title">导入/模板</div>
+          <div class="sub">使用 Excel 模板批量导入/更新产品（后台可随时修改）。</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:6px;flex-wrap:wrap">
+        <a class="btn primary" href="products_import_template.xlsx" download>下载 Excel 导入模板</a>
+        <label class="btn" style="display:inline-flex;align-items:center;gap:10px;cursor:pointer">
+          选择 Excel
+          <input id="fileXlsx" type="file" accept=".xlsx" style="display:none"/>
+        </label>
+        <button class="btn" id="btnPreview">预览导入</button>
+        <button class="btn primary" id="btnApply" disabled>应用导入</button>
+        <button class="btn" id="btnClear">清空预览</button>
+        <button class="btn" id="btnHow">字段说明</button>
+      </div>
+
+      <div id="importInfo" class="mini" style="margin-top:10px">请选择 Excel 文件（.xlsx），再点击“预览导入”。</div>
+      <div id="importPreview" style="margin-top:10px"></div>
+
+      <div class="mini" style="margin-top:14px">
+        说明：
+        <br/>• 导入会把 Excel 行数据写入本地存储（Demo），并立即影响酒馆端展示。
+        <br/>• 同 id → 更新；新 id → 新增到“自定义产品”。
+        <br/>• 缺失字段会自动补齐默认值（可在“产品管理”里继续编辑）。
+      </div>
+    `;
+
+    const state = { rows: [], file: null, summary: null };
+
+    const $f = $('#fileXlsx');
+    $f.addEventListener('change', ()=>{ state.file = $f.files && $f.files[0]; if(state.file) toast('已选择：'+state.file.name); });
+
+    $('#btnHow').addEventListener('click', ()=>{
+      alert('模板字段（第一行表头必须保持不变）：
+
+' +
+        'distributor_id, id, name, brand_name, origin, style, style_detail, package_type, spec_l, coupler_type, ' +
+        'price_keg_yuan, price_case_yuan, abv, ibu, inventory_status, inventory_qty, production_date, shelf_life_days, selling_point, description, image_url');
+    });
+
+
+
+    // ---------- matching helpers (id or composite key) ----------
+    const canon = (v)=> String(v==null?'':v).trim().toLowerCase().replace(/\s+/g,'');
+    function makeCompositeKey(obj){
+      // Prefer stable fields: brand + name + spec + coupler + origin
+      const brand = canon(obj.brand_name||obj.brand||'');
+      const name  = canon(obj.name||obj.product_name||'');
+      const spec  = canon(obj.spec_l||obj.spec||'');
+      const cpl   = canon(obj.coupler_type||obj.coupler||obj.coupler_model||'');
+      const org   = canon(obj.origin||obj.country||'');
+      return [brand,name,spec,cpl,org].join('|');
+    }
+    function buildExistingMaps(){
+      const base = (window.SEED_PRODUCTS||[]);
+      const added = load(CORE.kAddedProducts(DID), [])||[];
+      const byId = new Map();
+      const byKey = new Map();
+      const all = base.concat(added);
+      all.forEach(p=>{
+        if(p && p.id) byId.set(String(p.id), p);
+        const k = makeCompositeKey(p);
+        if(k && k!=='||||'){
+          // keep first occurrence
+          if(!byKey.has(k)) byKey.set(k, p);
+        }
+      });
+      return {base, added, all, byId, byKey};
+    }
+    function resolveRowToExistingId(row, maps){
+      const rid = row.id?String(row.id).trim():'';
+      if(rid && maps.byId.has(rid)) return rid;
+      const k = makeCompositeKey(row);
+      const hit = k && maps.byKey.get(k);
+      return hit && hit.id ? String(hit.id) : '';
+    }
+    function renderPreview(){
+      const info = $('#importInfo');
+      const pv = $('#importPreview');
+      if(!state.summary){
+        info.textContent = '请选择 Excel 文件（.xlsx），再点击“预览导入”。';
+        pv.innerHTML = '';
+        $('#btnApply').disabled = true;
+        return;
+      }
+      info.innerHTML = `已解析 <b>${state.summary.total}</b> 行：更新 <b>${state.summary.update}</b>，新增 <b>${state.summary.add}</b>。`;
+      const head = Object.keys(state.rows[0]||{});
+      const sample = state.rows.slice(0, 12);
+      pv.innerHTML = `
+        <div class="mini" style="margin-bottom:6px">预览（前 12 行）</div>
+        <div style="overflow:auto;border:1px solid var(--line);border-radius:12px">
+          <table>
+            <thead><tr>${head.map(h=>`<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${sample.map(r=>`<tr>${head.map(h=>`<td>${escapeHtml(r[h]||'')}</td>`).join('')}</tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      $('#btnApply').disabled = false;
+    }
+
+    $('#btnPreview').addEventListener('click', async ()=>{
+      if(!state.file){ toast('请先选择 Excel'); return; }
+      try{
+        const parsed = await parseXlsxFile(state.file);
+        const rows = parsed.rows || [];
+        if(!rows.length){ toast('未读取到数据行'); return; }
+        // normalize and keep only known fields
+        const allowed = new Set([
+          'distributor_id','id','name','brand_name','origin','style','style_detail','package_type','spec_l','coupler_type',
+          'price_keg_yuan','price_case_yuan','abv','ibu','inventory_status','inventory_qty','production_date','shelf_life_days',
+          'selling_point','description','image_url'
+        ]);
+        state.rows = rows.map(r=>{
+          const o={};
+          Object.keys(r).forEach(k=>{ if(allowed.has(k)) o[k]=r[k]; });
+          return o;
+        }).filter(r=> (r.id||r.name));
+
+        // summary
+        const maps = buildExistingMaps();
+        let add=0, upd=0;
+        state.rows.forEach(r=>{
+          const existId = resolveRowToExistingId(r, maps);
+          if(existId) upd += 1;
+          else add += 1;
+        });
+        state.summary = { total: state.rows.length, add, update: upd };
+        renderPreview();
+        toast('解析完成');
+      }catch(e){
+        console.error(e);
+        toast('解析失败：'+(e && e.message?e.message:'未知错误'));
+      }
+    });
+
+    function toNum(v, def){
+      if(v===null||v===undefined) return def;
+      const s=String(v).trim();
+      if(!s) return def;
+      const n=Number(s);
+      return Number.isFinite(n)?n:def;
+    }
+
+    function fillDefaults(r){
+      const o = Object.assign({}, r);
+      // id
+      if(!o.id){ o.id = 'X' + Math.random().toString(16).slice(2,6).toUpperCase(); }
+      if(!o.distributor_id) o.distributor_id = DID;
+      if(!o.style) o.style = '风味';
+      if(!o.package_type) o.package_type = 'KEG';
+      o.spec_l = toNum(o.spec_l, 20);
+      if(!o.coupler_type) o.coupler_type = 'A';
+      o.price_keg_yuan = toNum(o.price_keg_yuan, 0);
+      o.price_case_yuan = toNum(o.price_case_yuan, 0);
+      o.abv = toNum(o.abv, 4.5);
+      o.ibu = toNum(o.ibu, 20);
+      if(!o.inventory_status) o.inventory_status = 'IN_STOCK';
+      o.inventory_qty = toNum(o.inventory_qty, 2);
+      if(!o.production_date) o.production_date = new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+      o.shelf_life_days = toNum(o.shelf_life_days, 180);
+      if(!o.selling_point){
+        const name = (o.name||'').slice(0,10);
+        o.selling_point = name?(`${name} · 上新必点`) : '上新必点';
+      }
+      if(!o.image_url) o.image_url = 'product_poster.png';
+      return o;
+    }
+
+    $('#btnApply').addEventListener('click', ()=>{
+      if(!state.rows.length){ toast('请先预览'); return; }
+      const maps = buildExistingMaps();
+      const base = maps.base;
+      const added = maps.added;
+      const baseIds = new Set(base.map(p=>p.id));
+      const addedIds = new Set(added.map(p=>p.id));
+      const overrides = load(CORE.kOverrides(DID), {})||{};
+
+      let addN=0, updN=0;
+      state.rows.forEach(raw=>{
+        // try match existing product by id or composite key
+        const existId = resolveRowToExistingId(raw, maps);
+        const r = Object.assign({}, raw);
+        if(existId) r.id = existId;
+        const rr = fillDefaults(r);
+        const id = rr.id;
+        const patch = Object.assign({}, rr);
+        delete patch.distributor_id; // tenant key
+        // keep id inside new product only
+        if(baseIds.has(id) || addedIds.has(id)){
+          delete patch.id;
+          overrides[id] = Object.assign({}, overrides[id]||{}, patch);
+          updN++;
+        }else{
+          // new product
+          const prod = Object.assign({id:id, distributor_id:DID}, patch);
+          added.push(prod);
+          addedIds.add(id);
+          addN++;
+        }
+      });
+
+      save(CORE.kOverrides(DID), overrides);
+      save(CORE.kAddedProducts(DID), added);
+      toast(`导入完成：新增 ${addN}，更新 ${updN}`);
+      // clear preview
+      state.rows=[]; state.summary=null; renderPreview();
+      tab='products';
+      $$('.tab').forEach(x=>x.classList.toggle('active', x.dataset.tab==='products'));
+      render();
+    });
+
+    $('#btnClear').addEventListener('click', ()=>{ state.rows=[]; state.summary=null; renderPreview(); toast('已清空'); });
+
+    renderPreview();
+  }
+
+  function render(){
+    if(tab==='products') renderProducts();
+    else if(tab==='orders') renderOrders();
+    else if(tab==='bars') renderBars();
+    else renderImport();
+  }
+
+  // Product editor modal
+  const modal = $('#modal');
+  const form = $('#form');
+  const btnCancel = $('#btnCancel');
+  const btnSave = $('#btnSave');
+  let currentId = null;
+
+  const FIELD_DEFS = [
+    {k:'name', t:'产品名称'},
+    {k:'origin', t:'产地'},
+    {k:'brand_name', t:'品牌名称'},
+    {k:'style', t:'风格'},
+    {k:'style_detail', t:'风格细分'},
+    {k:'package_type', t:'包装类型(KEG/CASE)'},
+    {k:'spec_l', t:'规格(L)'},
+    {k:'coupler_type', t:'分配器型号(A/S/F/D)'},
+    {k:'price_keg_yuan', t:'价格(元/桶)'},
+    {k:'price_case_yuan', t:'价格(元/件)'},
+    {k:'abv', t:'酒精度ABV(%)'},
+    {k:'ibu', t:'苦度IBU'},
+    {k:'inventory_status', t:'库存状态(IN_STOCK/IN_TRANSIT/SOLD_OUT)'},
+    {k:'inventory_qty', t:'库存数量'},
+    {k:'production_date', t:'生产日期(YYYY-MM-DD)'},
+    {k:'shelf_life_days', t:'保质期(天)'},
+    {k:'selling_point', t:'卖点(20字以内推荐)'},
+    {k:'description', t:'产品详情', type:'textarea'},
+    {k:'image_url', t:'产品图片(相对路径/URL)'}
+  ];
+
+  function openEdit(id){
+    currentId=id;
+    const p = mergedProducts().find(x=>x.id===id);
+    if(!p) return;
+    $('#modalTitle').textContent = `编辑产品：${p.name||id}`;
+    form.innerHTML = FIELD_DEFS.map(f=>{
+      const v = (p[f.k]===0 || p[f.k]) ? p[f.k] : '';
+      if(f.type==='textarea'){
+        return `<div class="field" style="grid-column:1/-1"><label>${escapeHtml(f.t)}</label><textarea id="f_${f.k}">${escapeHtml(String(v))}</textarea></div>`;
+      }
+      return `<div class="field"><label>${escapeHtml(f.t)}</label><input id="f_${f.k}" value="${escapeAttr(String(v))}" /></div>`;
+    }).join('');
+    modal.classList.add('on');
+  }
+  btnCancel.addEventListener('click', ()=>{ modal.classList.remove('on'); currentId=null; });
+  modal.addEventListener('click', (e)=>{ if(e.target===modal){ modal.classList.remove('on'); currentId=null; }});
+
+  btnSave.addEventListener('click', ()=>{
+    if(!currentId) return;
+    const patch = {};
+    FIELD_DEFS.forEach(f=>{
+      const el = $('#f_'+f.k);
+      let val = el ? el.value.trim() : '';
+      if(['spec_l','price_keg_yuan','price_case_yuan','abv','ibu','inventory_qty','shelf_life_days'].includes(f.k)){
+        if(val==='') { patch[f.k] = ''; return; }
+        const n = Number(val);
+        patch[f.k] = Number.isFinite(n) ? n : val;
+        return;
+      }
+      patch[f.k] = val;
+    });
+    setOverride(currentId, patch);
+    toast('已保存（覆盖字段）');
+    modal.classList.remove('on');
+    currentId=null;
+    render();
+  });
+
+  // reset
+  $('#btnReset').addEventListener('click', ()=>{
+    if(!confirm('确认重置？将清空本机：覆盖字段、酒馆列表、订单看板。seed.js 不变。')) return;
+    localStorage.removeItem(CORE.kOverrides(DID));
+    localStorage.removeItem(CORE.kBars(DID));
+    localStorage.removeItem(CORE.kOrdersAll(DID));
+    seed();
+    toast('已重置');
+    render();
+  });
+
+  // utilities
+  function fmtMoney(x){ if(x===0) return '0'; if(x===null||x===undefined||x==='') return '--'; const n=Number(x); return Number.isFinite(n)?String(Math.round(n*100)/100):String(x); }
+  function fmtNum(x){ if(x===0) return '0'; if(x===null||x===undefined||x==='') return '--'; const n=Number(x); return Number.isFinite(n)?String(Math.round(n*100)/100):String(x); }
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m])); }
+  function escapeAttr(s){ return escapeHtml(s).replace(/\n/g,' '); }
+
+  render();
+})();
+</script>
+</body>
+</html>
